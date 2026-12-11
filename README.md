@@ -33,11 +33,11 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 
 ## 👥 Équipe
 
-| Membre | Rôle principal | GitHub |
-|:--|:--|:--|
-| 🧑‍💻 SAIDI Mahmoud | Chef de projet | [@MHMD10-SD](https://github.com/MHMD10-SD) |
-| 🧑‍💻 BOULAININE Mohammed | frontend | [@TODO](https://github.com/TODO) |
-| 🧑‍💻 SEDDIKI Mohammed Nour | backend | [@Nour-Seddiki](https://github.com/Nour-Seddiki) |
+| Membre | Rôle principal | Email | GitHub |
+|:--|:--|:--|:--|
+| 🧑‍💻 SAIDI Mahmoud | Chef de projet | m_saidi@estin.dz | [@MHMD10-SD](https://github.com/MHMD10-SD) |
+| 🧑‍💻 BOULAININE Mohammed | frontend | m_boulainine@estin.dz | [@TODO](https://github.com/TODO) |
+| 🧑‍💻 SEDDIKI Mohammed Nour | backend | mn_seddiki@estin.dz | [@Nour-Seddiki](https://github.com/Nour-Seddiki) |
 
 ---
 
