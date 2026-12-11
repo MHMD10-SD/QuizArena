@@ -5,15 +5,15 @@ Plateforme de quiz chronométrés avec correction automatique côté serveur et 
 ## Équipe
 | Membre | GitHub |
 |---|---|
-| Mahmoud | @MHMD10-SD |
-| TODO | @TODO |
-| TODO | @TODO |
+| SAIDI Mahmoud | @MHMD10-SD |
+| BOULAININE Mohammed | @ |
+| SEDDIKI Mohammed Nour | @|
 
 ## Stack
 React (Vite) + Tailwind · FastAPI · PostgreSQL (Neon) · Vercel + Render
 
 ## Suivi
-- Kanban : TODO (lien public)
+- Kanban : https://github.com/users/MHMD10-SD/projects/2 (lien public)
 - Backlog : [docs/BACKLOG.md](docs/BACKLOG.md)
 
 ## Conception UML
