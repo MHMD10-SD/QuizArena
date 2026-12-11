@@ -122,7 +122,7 @@ Aucune logique métier complexe ne se trouve dans les routes.
 | 🌐 Application déployée | 🚧 à venir |
 | ⚙️ API backend | 🚧 à venir |
 | 📚 Documentation API (`/docs`) | 🚧 à venir |
-| 📋 Tableau Kanban | TODO |
+| 📋 Tableau Kanban | https://github.com/users/MHMD10-SD/projects/2 |
 
 ---
 
@@ -132,8 +132,8 @@ Aucune logique métier complexe ne se trouve dans les routes.
 
 | Rôle | E-mail | Mot de passe |
 |:--|:--|:--|
-| 👩‍🏫 Enseignant | TODO | TODO |
-| 🎓 Étudiant | TODO | TODO |
+| 👩‍🏫 Enseignant |  |  |
+| 🎓 Étudiant |  |  |
 
 ---
 
