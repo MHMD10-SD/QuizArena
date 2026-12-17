@@ -1,0 +1,88 @@
+# Guide de déploiement (offres 100 % gratuites, sans carte bancaire)
+
+Architecture : **Neon** (PostgreSQL) ← **Render** (API FastAPI) ← **Vercel** (frontend React).
+Ordre conseillé : base de données → backend → frontend → mise à jour du CORS.
+
+## 1. Base de données — Neon
+
+1. Créer un compte sur <https://neon.tech> puis un projet (région Europe, ex. Frankfurt).
+2. Créer une base `quizarena`.
+3. Copier la **connection string** (onglet *Connection details*), de la forme :
+   `postgresql://USER:PASSWORD@ep-xxxx.eu-central-1.aws.neon.tech/quizarena?sslmode=require`
+
+> Supabase fonctionne aussi : *Project settings → Database → Connection string (URI)*.
+> Le préfixe `postgres://` ou `postgresql://` est converti automatiquement vers le driver `psycopg`.
+
+## 2. Backend — Render
+
+1. Sur <https://render.com> : **New → Blueprint**, choisir le dépôt GitHub (le fichier `render.yaml` est détecté),
+   ou **New → Web Service** avec :
+   - *Root directory* : `backend`
+   - *Build command* : `pip install -r requirements.txt`
+   - *Start command* : `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - *Health check path* : `/health` — *Instance type* : **Free**
+2. Variables d'environnement :
+
+| Variable | Valeur | Obligatoire |
+|---|---|---|
+| `DATABASE_URL` | connection string Neon/Supabase | oui |
+| `JWT_SECRET_KEY` | chaîne aléatoire ≥ 32 caractères (`python -c "import secrets; print(secrets.token_urlsafe(48))"`) | oui |
+| `CORS_ORIGINS` | URL Vercel, ex. `https://quizarena.vercel.app` (plusieurs : séparées par des virgules, sans `/` final) | oui |
+| `PYTHON_VERSION` | `3.13.1` | oui |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `60` | non |
+| `NETWORK_MARGIN_SECONDS` | `10` | non |
+| `OPENTDB_TIMEOUT_SECONDS` | `5` | non |
+| `ENVIRONMENT` | `production` | non |
+| `ANTHROPIC_API_KEY` | clé API Anthropic (console.anthropic.com) pour l'assistant IA ; vide = assistant désactivé | non |
+| `LLM_MODEL` | `claude-haiku-5-5` | non |
+| `CHAT_MAX_USER_MESSAGES` | `30` (questions par tentative, plafonne le coût) | non |
+
+3. Déployer, puis vérifier `https://<service>.onrender.com/health` → `{"status":"ok"}` et la documentation sur `/docs`.
+   Les migrations sont appliquées automatiquement à chaque démarrage.
+
+### Peupler la base de production (comptes de démonstration)
+
+Depuis votre machine (une seule fois) :
+
+```bash
+cd backend
+# PowerShell : $env:DATABASE_URL="postgresql://...neon.tech/quizarena?sslmode=require"
+export DATABASE_URL="postgresql://...neon.tech/quizarena?sslmode=require"
+export JWT_SECRET_KEY="n-importe-quelle-chaine-de-32-caracteres-minimum"
+alembic upgrade head
+python -m scripts.seed          # --reset pour tout effacer et recommencer
+```
+
+### Créer le premier administrateur
+
+L'inscription crée toujours un compte étudiant. Inscrivez-vous sur l'application, puis, depuis votre machine
+avec `DATABASE_URL` pointant sur la base de production :
+
+```bash
+cd backend
+python -m scripts.make_admin votre.email@exemple.com
+```
+
+Cet administrateur peut ensuite donner le rôle d'enseignant depuis la page « Utilisateurs ».
+
+## 3. Frontend — Vercel
+
+1. Sur <https://vercel.com> : **Add New → Project**, importer le dépôt.
+2. *Root directory* : `frontend` — *Framework preset* : **Vite** (build `npm run build`, sortie `dist`).
+3. Variable d'environnement : `VITE_API_URL` = `https://<service>.onrender.com` (sans `/` final).
+4. Déployer. Le fichier `frontend/vercel.json` redirige toutes les routes vers `index.html` (navigation SPA).
+
+## 4. Finaliser
+
+1. Mettre l'URL Vercel définitive dans `CORS_ORIGINS` sur Render (le service redémarre).
+2. Ouvrir l'URL Vercel, se connecter avec un compte de démonstration du README.
+3. Remplacer les liens et le badge CI dans `README.md` (`OWNER/REPO`).
+
+## Dépannage
+
+| Symptôme | Cause probable |
+|---|---|
+| Bannière « Réveil du serveur… » pendant ~30-60 s | Normal : le service gratuit Render dormait. |
+| Erreur réseau / CORS dans la console | `CORS_ORIGINS` ne contient pas exactement l'URL Vercel (https, sans `/` final). |
+| 500 au démarrage de Render | `DATABASE_URL` absent/incorrect ou `JWT_SECRET_KEY` < 32 caractères (voir les logs Render). |
+| Page 404 en rechargeant une URL du frontend | `vercel.json` absent du dossier `frontend`. |

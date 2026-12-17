@@ -41,22 +41,32 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 
 ---
 
-## ✨ Fonctionnalités (MVP)
+## ✨ Fonctionnalités
 
 ### 👩‍🏫 Enseignant
-- 🔐 Connexion sécurisée (JWT)
-- 📝 Création de quiz et de questions (QCM)
-- ⚖️ Barème configurable (ex. +2 bonne réponse, −0,5 mauvaise réponse)
+- 📝 Création, modification, suppression et publication de quiz QCM (la publication vérifie qu'il y a assez de questions)
+- ⚖️ Barème configurable (ex. +2 bonne réponse, −0,5 mauvaise réponse), calculé en `Decimal`
 - 🎲 Tirage aléatoire d'un sous-ensemble de questions par niveau de difficulté
-- 📥 Import en masse depuis un fichier CSV/JSON avec **rapport d'importation** (lignes rejetées et motifs)
-- 🌍 Import de questions depuis l'API gratuite [Open Trivia DB](https://opentdb.com)
+- 📥 Import en masse de fichiers CSV/JSON « sales » avec **rapport d'importation** (ligne, motif du rejet)
+- 🌍 Import de questions depuis l'API gratuite [Open Trivia DB](https://opentdb.com) (timeout, gestion des pannes)
+- 📈 Statistiques : moyenne, médiane, écart-type, taux de réussite, réussite par question
 - 🏆 Consultation du classement
 
 ### 🎓 Étudiant
-- 🔐 Connexion sécurisée (JWT)
-- ▶️ Passage d'un quiz avec chronomètre
-- 📊 Résultat et correction après soumission
-- 🏆 Consultation du classement (leaderboard)
+- ▶️ Passage d'un quiz chronométré : enregistrement automatique de chaque réponse, reprise après rafraîchissement, soumission automatique à la fin du temps
+- 📊 Résultat et correction détaillée après soumission
+- 🤖 **Assistant IA (Claude Haiku 5.5)** : discussion des résultats avec un tuteur qui connaît les réponses et la correction (30 questions max par tentative, clé API côté serveur uniquement ; sans `ANTHROPIC_API_KEY`, l'assistant s'affiche comme désactivé)
+- 🏆 Classement (meilleure tentative par étudiant, départage au temps)
+
+### 🛡️ Administrateur
+- 👤 Toute inscription crée un compte **étudiant** ; l'administrateur donne ou retire le rôle d'**enseignant** (page « Utilisateurs »)
+- 📜 Journal d'audit : changements de rôle et suppressions de quiz
+- 🔧 Le premier administrateur se crée en ligne de commande : `python -m scripts.make_admin <email>`
+
+### 🌐 Pour tous
+- 🔐 Authentification JWT, mots de passe hachés avec bcrypt
+- 🇫🇷 / 🇬🇧 Interface bilingue français / anglais (choix mémorisé) : l'API renvoie pour chaque erreur un `code` stable et des `params`, traduits par le frontend
+- 📱 Interface responsive, indicateurs de chargement, gestion du **cold start** de Render (route `/health` + bannière)
 
 ---
 
@@ -64,11 +74,11 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 
 | # | Règle | Détail |
 |:-:|:--|:--|
-| 1 | ⏱️ **Chronométrage serveur** | Le serveur enregistre `started_at`. Toute soumission après `started_at + durée_max + marge_réseau` est **rejetée**. |
-| 2 | 🙈 **Pas de corrigé envoyé** | Les champs `est_correct` ne sont jamais renvoyés par l'API pendant la tentative. |
+| 1 | ⏱️ **Chronométrage serveur** | Le serveur enregistre `started_at`. Toute soumission après `started_at + durée_max + marge_réseau` (10 s par défaut) est **rejetée** ; la tentative est alors notée sur les réponses déjà enregistrées. |
+| 2 | 🙈 **Pas de corrigé envoyé** | Les champs `is_correct` ne sont jamais renvoyés par l'API pendant la tentative ; les choix sont insérés dans un ordre aléatoire pour que leurs identifiants ne trahissent pas la bonne réponse. |
 | 3 | 🧮 **Score pondéré** | Points par bonne réponse et pénalité par mauvaise réponse, configurables par quiz. Calcul en `Decimal`. |
 | 4 | 🎲 **Tirage par difficulté** | Nombre de questions faciles, moyennes et difficiles à tirer, fixé à la création de la tentative. |
-| 5 | 🔁 **Une tentative par étudiant et par quiz** | Contrainte d'unicité en base de données. |
+| 5 | 🔁 **Tentatives limitées** | Une seule tentative par étudiant et par quiz par défaut (l'enseignant peut aller jusqu'à 10) ; une seule tentative en cours à la fois, garantie par un index unique en base. |
 | 6 | 🧹 **Import robuste** | Une ligne invalide n'arrête jamais l'import : elle est listée dans le rapport. |
 
 ---
@@ -77,12 +87,13 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 
 | Couche | Technologies |
 |:--|:--|
-| 🎨 **Frontend** | React · Vite · Tailwind CSS · Context API / Zustand |
-| ⚙️ **Backend** | Python · FastAPI · Django · SQLAlchemy · Pydantic · Alembic |
-| 🗄️ **Base de données** | PostgreSQL (Neon) |
-| 🔐 **Sécurité** | JWT · bcrypt · RBAC · CORS strict |
-| 🧪 **Tests** | pytest |
-| 🧰 **Qualité** | black · ruff · ESLint · Prettier |
+| 🎨 **Frontend** | React 19 · Vite · Tailwind CSS 4 · React Router · Context API |
+| ⚙️ **Backend** | Python · FastAPI · SQLAlchemy 2 · Pydantic v2 · Alembic · PyJWT |
+| 🗄️ **Base de données** | PostgreSQL (Neon en production, WSL en local) · SQLite possible pour le développement |
+| 🤖 **IA** | Claude Haiku 5.5 (SDK `anthropic`) |
+| 🔐 **Sécurité** | JWT révocable · bcrypt · RBAC · anti force brute · CSP stricte · CORS strict |
+| 🧪 **Tests** | pytest (unitaires + intégration, SQLite et PostgreSQL) |
+| 🧰 **Qualité** | black · ruff · ESLint · Prettier · vérification des traductions |
 | 🚀 **CI/CD** | GitHub Actions · Vercel (frontend) · Render (backend) |
 
 ---
@@ -95,23 +106,45 @@ flowchart LR
   U -- "HTTPS" --> V["▲ Vercel<br/>build statique"]
   A -- "TLS / PostgreSQL" --> D[("🗄️ PostgreSQL<br/>Neon")]
   A -- "HTTPS, timeout court" --> T["🌍 Open Trivia DB"]
+  A -- "HTTPS" --> C["🤖 API Claude"]
 ```
 
-Le backend est découpé en trois couches : **Routes → Services (logique métier) → Modèles**.
-Aucune logique métier complexe ne se trouve dans les routes.
+Le backend est découpé en couches : **Routes → Services → Domaine (règles métier pures) → Repositories (ORM)**.
+Aucune logique métier ne se trouve dans les routes.
+
+```text
+backend/
+  app/api/           routes (contrôleurs fins) + dépendances d'authentification / RBAC
+  app/services/      logique applicative (tentatives, quiz, imports, statistiques, IA, audit)
+  app/domain/        règles métier pures, testées unitairement (score, chrono, tirage, états, import)
+  app/repositories/  accès aux données (ORM uniquement)
+  app/models/        modèles SQLAlchemy
+  alembic/           migrations · scripts/ : seed et make_admin · samples/ : fichiers « sales »
+  tests/             pytest : unitaires + intégration
+frontend/
+  src/pages/         pages par rôle (student, teacher, admin)
+  src/components/    composants partagés · src/i18n/ : traductions FR / EN
+```
+
+📚 Documentation : [ADR](docs/ADR.md) · [Sécurité](docs/SECURITY.md) · [Déploiement](docs/DEPLOYMENT.md) · [Sprint 1](docs/SPRINT_1.md) · [Sprint 2](docs/SPRINT_2.md)
 
 ---
 
 ## 🧩 Conception UML
 
-| # | Diagramme | Fichier |
+Version à jour, alignée sur le code : [`docs/UML.md`](docs/UML.md) (sources Mermaid), images dans [`docs/uml/`](docs/uml).
+
+| # | Diagramme | Image |
 |:-:|:--|:--|
-| 1 | 👥 Cas d'utilisation | [`01-cas-utilisation.md`](docs/uml/01-cas-utilisation.md) |
-| 2 | 🧱 Classes | [`02-classes.md`](docs/uml/02-classes.md) |
-| 3 | 🔄 Séquence (démarrage et soumission d'une tentative) | [`03-sequence.md`](docs/uml/03-sequence.md) |
-| 4 | 🚦 États-transitions (cycle d'une tentative) | [`04-etats-transitions.md`](docs/uml/04-etats-transitions.md) |
-| 5 | 🧹 Activité (import et nettoyage CSV/JSON) | [`05-activite.md`](docs/uml/05-activite.md) |
-| 6 | ☁️ Déploiement | [`06-deploiement.md`](docs/uml/06-deploiement.md) |
+| 1 | 👥 Cas d'utilisation | [`1-cas-utilisation.svg`](docs/uml/1-cas-utilisation.svg) |
+| 2 | 🧱 Classes | [`2-classes.svg`](docs/uml/2-classes.svg) |
+| 3 | 🔄 Séquence (démarrage et soumission d'une tentative) | [`3-sequence-tentative.svg`](docs/uml/3-sequence-tentative.svg) |
+| 3 bis | 🤖 Séquence (assistant IA) | [`3bis-sequence-assistant-ia.svg`](docs/uml/3bis-sequence-assistant-ia.svg) |
+| 4 | 🚦 États-transitions (cycle d'une tentative) | [`4-etats-tentative.svg`](docs/uml/4-etats-tentative.svg) |
+| 5 | 🧹 Activité (import et nettoyage CSV/JSON) | [`5-activite-import-csv.svg`](docs/uml/5-activite-import-csv.svg) |
+| 6 | ☁️ Déploiement | [`6-deploiement.svg`](docs/uml/6-deploiement.svg) |
+
+Premier jet de conception (Sprint 1) : [`docs/uml/01-cas-utilisation.md`](docs/uml/01-cas-utilisation.md) à [`06-deploiement.md`](docs/uml/06-deploiement.md).
 
 ---
 
@@ -128,59 +161,66 @@ Aucune logique métier complexe ne se trouve dans les routes.
 
 ## 🔑 Comptes de démonstration
 
-> 🚧 Disponibles après le déploiement (script `seed.py`).
+Créés par le script de seeding (`python -m scripts.seed`). Mot de passe pour tous : **`QuizArena2026`**
 
-| Rôle | E-mail | Mot de passe |
+| Rôle | E-mail | Ce qu'il permet de voir |
 |:--|:--|:--|
-| 👩‍🏫 Enseignant |  |  |
-| 🎓 Étudiant |  |  |
+| 🛡️ Administrateur | `admin@quizarena.app` | page « Utilisateurs » : rôles et journal d'audit |
+| 👩‍🏫 Enseignant | `enseignant@quizarena.app` | 3 quiz (dont 1 brouillon), imports avec rapports de rejets, statistiques |
+| 🎓 Étudiant | `yasmine@quizarena.app` | 1 tentative terminée (1ʳᵉ du classement Python) |
+| 🎓 Étudiant | `karim@quizarena.app` | 2 tentatives terminées |
+| 🎓 Étudiant | `lina@quizarena.app` | aucune tentative : idéal pour démontrer un quiz de bout en bout |
 
 ---
 
 ## 🚀 Installation en local
 
-> 🚧 Ces commandes seront valides une fois le squelette du projet créé (Sprint 1).
-
 ### Prérequis
-- 🐍 Python 3.11+
+- 🐍 Python 3.12+
 - 🟢 Node.js 20+
-- 🐘 Une base PostgreSQL (locale ou [Neon](https://neon.tech))
+- 🐘 PostgreSQL (recommandé, même base que la production) ou SQLite par défaut
 
-### Backend
+### Backend (http://localhost:8000, documentation sur `/docs`)
 
 ```bash
 cd backend
 python -m venv .venv
-.venv\Scripts\activate          # Windows (PowerShell)
-pip install -r requirements.txt
-copy .env.example .env          # puis renseigner les variables
+.venv\Scripts\activate          # Windows (PowerShell) — Linux/macOS : source .venv/bin/activate
+pip install -r requirements-dev.txt
+copy .env.example .env          # puis mettre une vraie valeur dans JWT_SECRET_KEY (32 caractères min.)
 alembic upgrade head
-python seed.py
+python -m scripts.seed          # données de démonstration
 uvicorn app.main:app --reload
 ```
 
-API : http://localhost:8000 · Documentation : http://localhost:8000/docs
+PostgreSQL dans WSL (Ubuntu) : le démarrer dans un terminal laissé ouvert, puis renseigner `DATABASE_URL` dans `backend/.env`.
 
-### Frontend
+```powershell
+wsl -d Ubuntu -u root -- bash -c "service postgresql start && sleep infinity"
+```
+
+### Frontend (http://localhost:5173)
 
 ```bash
 cd frontend
 npm install
-copy .env.example .env
+copy .env.example .env          # VITE_API_URL=http://localhost:8000
 npm run dev
 ```
-
-Application : http://localhost:5173
 
 ### Variables d'environnement
 
 | Variable | Rôle |
 |:--|:--|
-| `DATABASE_URL` | URL de connexion PostgreSQL |
-| `JWT_SECRET` | Secret de signature des jetons |
-| `JWT_EXPIRE_MINUTES` | Durée de validité d'un jeton |
+| `DATABASE_URL` | URL de connexion PostgreSQL (ou SQLite en développement) |
+| `JWT_SECRET_KEY` | Secret de signature des jetons (32 caractères minimum) |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Durée de validité d'un jeton |
 | `CORS_ORIGINS` | URLs du frontend autorisées |
+| `ENVIRONMENT` | `production` active les garde-fous (refus de SQLite, CORS en `https`) |
+| `ANTHROPIC_API_KEY` | Clé de l'API Claude pour l'assistant IA (facultative) |
 | `VITE_API_URL` | URL de l'API (frontend) |
+
+Liste complète : [`backend/.env.example`](backend/.env.example) et [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ⚠️ Ne jamais commiter le fichier `.env`. Seul `.env.example` est versionné.
 
@@ -197,9 +237,39 @@ pytest
 
 # Frontend
 cd frontend
+npm run format:check
 npm run lint
+npm run i18n:check
 npm run build
 ```
+
+- ✅ **141 tests pytest** : 87 tests unitaires sur la logique métier pure (chrono, états, score, tirage, statistiques, import, sécurité…) et 54 tests d'intégration de bout en bout (HTTP → API → base de test). Définir `TEST_DATABASE_URL` pour les lancer sur PostgreSQL.
+- 🌍 `npm run i18n:check` vérifie que le français et l'anglais ont les mêmes clés et paramètres et que chaque code d'erreur du backend est traduit.
+- 🤖 La CI GitHub Actions (`.github/workflows/ci.yml`) exécute à chaque push / PR : black, ruff, pytest (SQLite **et** PostgreSQL), migrations + seed sur PostgreSQL, Prettier, ESLint, vérification i18n et build.
+
+---
+
+## 🔐 Sécurité
+
+Détails, tests et limites connues : [`docs/SECURITY.md`](docs/SECURITY.md).
+
+- 🚫 Blocage après 5 mots de passe erronés (HTTP 429), limites par adresse IP et sur les inscriptions
+- 🔑 Déconnexion qui révoque le jeton côté serveur
+- 🔒 Refus des mots de passe courants ou contenant le nom / l'email
+- 📜 Journal d'audit des actions sensibles
+- 🧱 En-têtes de sécurité (CSP stricte) sur l'API et le frontend
+- ⛔ Refus de démarrer avec une configuration de production dangereuse
+
+---
+
+## 📥 Format d'import CSV
+
+```csv
+question;choice_a;choice_b;choice_c;choice_d;correct;difficulty;explanation
+Quel est le port par défaut de HTTPS ?;80;443;8080;22;B;moyen;
+```
+
+`correct` accepte une lettre (A–F), un numéro (1–6) ou le texte exact du bon choix ; `difficulty` accepte facile/moyen/difficile ou easy/medium/hard (vide = moyen). Séparateur `;`, `,`, tabulation ou `|`. Exemples « sales » : [`backend/samples/`](backend/samples).
 
 ---
 
@@ -232,11 +302,15 @@ npm run build
 
 ```text
 QuizArena/
-├── 📂 backend/          # API FastAPI (routes, services, modèles)
-├── 📂 frontend/         # Application React (Vite)
+├── 📂 .github/workflows/ # CI GitHub Actions
+├── 📂 backend/           # API FastAPI (routes, services, domaine, repositories, modèles)
+├── 📂 frontend/          # Application React (Vite)
 ├── 📂 docs/
-│   ├── 📂 uml/          # Les 6 diagrammes UML (Mermaid)
+│   ├── 📂 uml/           # Diagrammes UML (images + premier jet)
+│   ├── 📄 UML.md         # Sources Mermaid des diagrammes à jour
+│   ├── 📄 ADR.md · SECURITY.md · DEPLOYMENT.md · SPRINT_1.md · SPRINT_2.md
 │   └── 📄 BACKLOG.md
+├── 📄 render.yaml        # Déploiement du backend sur Render
 ├── 📄 .gitignore
 └── 📄 README.md
 ```
@@ -247,14 +321,16 @@ QuizArena/
 
 - [x] 📦 Dépôt GitHub et structure de base
 - [x] 📋 Tableau Kanban public
-- [x] 🧩 Premier jet des 6 diagrammes UML
-- [ ] 🧱 Squelettes backend et frontend
-- [ ] 🤖 Pipeline CI (lint, tests, build)
-- [ ] 🔐 Authentification JWT
-- [ ] 📝 CRUD quiz et questions
-- [ ] ⏱️ Tentatives chronométrées et correction
-- [ ] 📥 Import CSV/JSON et Open Trivia DB
-- [ ] 🏆 Classement
+- [x] 🧩 Diagrammes UML
+- [x] 🧱 Squelettes backend et frontend
+- [x] 🤖 Pipeline CI (lint, tests, build)
+- [x] 🔐 Authentification JWT et rôles (étudiant, enseignant, administrateur)
+- [x] 📝 CRUD quiz et questions
+- [x] ⏱️ Tentatives chronométrées et correction
+- [x] 📥 Import CSV/JSON et Open Trivia DB
+- [x] 🏆 Classement et statistiques
+- [x] 🤖 Assistant IA pour discuter des résultats
+- [x] 🛡️ Renforcement de la sécurité
 - [ ] 🚀 Déploiement (Vercel, Render, Neon)
 
 ---

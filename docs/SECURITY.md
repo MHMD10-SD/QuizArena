@@ -1,0 +1,89 @@
+# Sécurité — QuizArena
+
+Synthèse des protections en place, de ce qui les vérifie (tests) et des limites connues.
+Chaque point renvoie au code concerné.
+
+## 1. Authentification
+
+| Protection | Détail | Code |
+|---|---|---|
+| Mots de passe hachés | bcrypt (sel aléatoire), jamais stockés en clair ; comparaison en temps constant même pour un email inconnu (pas d'énumération par le temps de réponse) | `app/core/security.py`, `app/services/auth_service.py` |
+| Politique de mot de passe | 8 caractères minimum, une lettre et un chiffre, refus des mots de passe courants (liste internationale + français/locaux, dont le mot de passe de démonstration) et de ceux qui contiennent le nom ou l'email | `app/domain/passwords.py`, `app/schemas/auth.py` |
+| Anti force brute (compte) | 5 échecs en 15 min pour un même email → **429** avec `Retry-After`, **même avec le bon mot de passe** (pas d'oracle pendant le blocage) ; un succès remet le compteur à zéro | `app/domain/throttle.py`, `auth_service._check_login_limits` |
+| Anti force brute (réseau) | 20 échecs en 15 min depuis une même adresse IP, quel que soit l'email | idem |
+| Limite d'inscriptions | 10 comptes par heure et par adresse IP | `auth_service.register` |
+| Jetons JWT | HS256, signés avec `JWT_SECRET_KEY` (≥ 32 caractères, jamais dans le code), expiration 60 min ; champs `sub`, `exp` et `ver` obligatoires | `app/core/security.py` |
+| Déconnexion réelle | `POST /api/auth/logout` incrémente `users.token_version` : tous les jetons émis avant (vol, autre appareil) sont refusés (`401 token_revoked`) | `app/api/deps.py`, `auth_service.logout` |
+
+Les compteurs sont stockés en base (table `auth_attempts`, purgée après 24 h) : ils survivent aux
+redémarrages et au mode veille de Render. Derrière le proxy de Render, `uvicorn --proxy-headers`
+fournit la vraie adresse du client.
+
+## 2. Autorisation (RBAC et propriété)
+
+- Trois rôles : **étudiant** (par défaut à l'inscription, aucun champ `role` accepté), **enseignant**
+  (attribué par un administrateur), **administrateur** (créé uniquement en ligne de commande,
+  `scripts/make_admin.py`).
+- Le rôle est relu en base à chaque requête : une promotion ou une rétrogradation s'applique
+  immédiatement.
+- Un administrateur ne peut ni modifier son propre rôle ni celui d'un autre administrateur.
+- Propriété vérifiée côté serveur : un enseignant ne voit et ne modifie que ses quiz ; un étudiant ne
+  voit que ses tentatives et sa discussion avec l'assistant IA ; les brouillons sont invisibles (404).
+- Anti-triche : aucune bonne réponse n'est envoyée pendant une tentative ; le temps est contrôlé par
+  le serveur ; l'assistant IA n'est accessible qu'après la soumission.
+
+## 3. Journal d'audit
+
+Les actions sensibles sont enregistrées dans `audit_events` **dans la même transaction** que l'action
+(pas d'action sans trace) : changements de rôle (`role_changed`, ancien et nouveau rôle) et
+suppressions de quiz (`quiz_deleted`, titre et nombre de tentatives supprimées), avec l'auteur, la
+cible, l'adresse IP et l'heure. Les administrateurs les consultent sur la page « Utilisateurs »
+(`GET /api/admin/audit`).
+
+## 4. Entrées, injections et données
+
+- ORM SQLAlchemy uniquement (aucune requête SQL concaténée) ; la recherche d'utilisateurs échappe
+  `%` et `_`.
+- Validation stricte par Pydantic (`extra="forbid"`, longueurs, bornes) et équivalente côté React.
+- Imports : 1 Mo et 1000 lignes maximum, fichiers lus en mémoire puis jetés (rien n'est écrit sur le
+  disque de Render).
+- Clé API Anthropic uniquement côté serveur ; quota de 30 questions par tentative pour l'assistant IA.
+
+## 5. En-têtes HTTP
+
+**API (FastAPI)** — `app/core/security_headers.py` : `Content-Security-Policy: default-src 'none';
+frame-ancestors 'none'` (sauf `/docs`, dont Swagger UI a besoin de son CDN), `X-Content-Type-Options:
+nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`,
+`Cross-Origin-Opener-Policy`, `Cache-Control: no-store` sur `/api/*` (aucune donnée personnelle en
+cache), `Strict-Transport-Security` en production.
+
+**Frontend (Vercel)** — `frontend/vercel.json` : CSP stricte sans `'unsafe-inline'`
+(`script-src 'self'`, `style-src 'self'`, polices auto-hébergées, `connect-src` limité à l'API sur
+Render, `frame-ancestors 'none'`), plus les mêmes en-têtes. La même politique est appliquée par
+`npm run preview` pour la tester en local : l'application construite fonctionne sans aucune violation.
+
+CORS : seules l'URL du frontend en production et les adresses locales sont autorisées.
+
+## 6. Configuration
+
+- Aucun secret dans le dépôt : `.env` ignoré par Git, modèles `.env.example`.
+- En production (`ENVIRONMENT=production`), le serveur **refuse de démarrer** si la base est SQLite,
+  si `CORS_ORIGINS` contient `*`/`null` ou une origine en `http://` (hors localhost).
+
+## 7. Tests
+
+`tests/integration/test_security.py`, `tests/integration/test_admin.py`, `tests/unit/test_security_rules.py`,
+`tests/unit/test_role_rules.py` : blocage après 5 échecs (y compris avec le bon mot de passe) puis
+déblocage, remise à zéro après succès, limite par IP, limite d'inscriptions, jeton révoqué après
+déconnexion, jeton falsifié ou sans version refusé, en-têtes présents, journal d'audit, politique de
+mot de passe, garde-fou de production, règles de changement de rôle.
+
+## 8. Limites connues (pistes d'amélioration)
+
+- Le jeton est conservé dans `localStorage` : la CSP stricte réduit fortement le risque XSS, mais un
+  cookie `HttpOnly` + `SameSite=Strict` avec jeton de rafraîchissement serait plus robuste.
+- Le blocage par email permet à un tiers de bloquer un compte 15 minutes (compromis classique) ; un
+  CAPTCHA après quelques échecs l'éviterait.
+- Le blocage par IP peut gêner un réseau partagé (salle de cours derrière une seule IP) : seuil de 20
+  échecs, réglable par `LOGIN_MAX_FAILURES_PER_IP`.
+- Pas d'authentification à deux facteurs ni de vérification de l'email à l'inscription.

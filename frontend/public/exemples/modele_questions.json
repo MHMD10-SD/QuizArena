@@ -1,0 +1,15 @@
+[
+  {
+    "question": "Quel mot-clé SQL filtre les lignes ?",
+    "choices": ["WHERE", "ORDER BY", "GROUP BY", "SELECT"],
+    "answer": "A",
+    "difficulty": "easy",
+    "explanation": "WHERE filtre les lignes avant le regroupement."
+  },
+  {
+    "question": "Quelle forme normale élimine les dépendances transitives ?",
+    "choices": ["1FN", "2FN", "3FN", "BCNF"],
+    "answer_index": 2,
+    "difficulty": "hard"
+  }
+]

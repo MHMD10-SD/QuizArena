@@ -1,0 +1,21 @@
+ Question ;Choix A; choix_b ;CHOICE_C;choice_d; Bonne Réponse ;Difficulté;Explication
+Quel protocole attribue automatiquement une adresse IP ?;DNS;DHCP;ARP;ICMP;B;facile;DHCP distribue les adresses IP aux machines du réseau.
+  Combien de bits   compte une adresse IPv4 ? ; 16;32 ;64;128; b ;FACILE;
+Quel est le port par défaut de HTTPS ?;80;443;8080;22;443;Moyen;
+Quelle couche du modèle OSI gère le routage ?;Liaison;Réseau;Transport;Session;2;moyen;La couche 3 (Réseau) s'occupe du routage.
+;TCP;UDP;IP;;A;facile;
+Quel protocole est orienté connexion ?;TCP;;;;A;facile;
+Que signifie LAN ?;Local Area Network;Large Area Network;Long Access Node;Light Area Net;E;facile;
+Quel équipement relie plusieurs réseaux différents ?;Hub;Switch;Routeur;Répéteur;C;très dur;
+quel protocole attribue   automatiquement une adresse ip ?;DNS;DHCP;ARP;ICMP;B;facile;
+Quel masque correspond à /24 ?;255.255.255.0;255.255.0.0;255.255.255.0;255.0.0.0;A;moyen;
+
+"Quelle commande teste la connectivité ; elle envoie des paquets ICMP ?";ping;ls;cd;mkdir;A;facile;
+Sur quel port écoute SSH par défaut ?;21;22;;;C;moyen;
+Quel protocole résout les noms de domaine ?;DNS;FTP;SMTP;POP3;A;facile;Explication;colonne en trop
+Quelle est la taille d'une adresse MAC ?;32 bits;48 bits;64 bits;128 bits;B;difficile;Une adresse MAC fait 6 octets.
+Quel protocole de transport n'établit pas de connexion ?;TCP;UDP;SCTP;HTTP;B;moyen;
+Quelle classe d'adresse est 10.0.0.0/8 ?;Publique;Privée;Multicast;Loopback;B;moyen;
+Quelle commande Windows affiche la configuration IP ?;ipconfig;ifconfig;netstat;tracert;A;facile;
+Combien d'adresses d'hôtes utilisables contient un sous-réseau /26 ?;62;64;30;126;A;difficile;64 adresses moins l'adresse réseau et le broadcast.
+Quel protocole envoie les e-mails entre serveurs ?;IMAP;POP3;SMTP;SNMP;C;hard;

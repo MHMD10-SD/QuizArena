@@ -1,0 +1,13 @@
+[
+  {"question": "Quel mot-clé SQL filtre les lignes d'une requête ?", "choices": ["WHERE", "ORDER BY", "GROUP BY", "SELECT"], "answer": "A", "difficulty": "easy"},
+  {"text": "  Quelle forme normale élimine les dépendances   transitives ? ", "options": ["1FN", "2FN", "3FN", "BCNF"], "answer_index": 2, "difficulty": "Difficile"},
+  {"question": "Que garantit une transaction ACID ?", "choices": ["Atomicité, Cohérence, Isolation, Durabilité", "Accès, Contrôle, Index, Données"], "answer": 1, "difficulty": "medium", "explanation": "ACID = Atomicité, Cohérence, Isolation, Durabilité."},
+  {"question": "Quelle clause regroupe des lignes ?", "choices": "GROUP BY", "answer": "A"},
+  "Ceci n'est pas une question",
+  {"question": "Quel type d'index accélère les recherches par plage ?", "choices": ["B-tree", "Aucun"], "answer": "C"},
+  {"question": "Quelle commande supprime définitivement une table ?", "choices": ["DROP TABLE", "DELETE", "TRUNCATE", "REMOVE"], "answer": "drop table", "difficulty": "moyen"},
+  {"question": "quel mot-clé SQL filtre les lignes d'une requête ?", "choices": ["WHERE", "HAVING"], "answer": "A"},
+  {"question": "Quelle jointure renvoie toutes les lignes de la table de gauche ?", "choices": ["INNER JOIN", "LEFT JOIN", "CROSS JOIN", "RIGHT JOIN"], "answer_index": "1"},
+  {"question": "Quelle contrainte garantit l'unicité d'une colonne ?", "choices": ["UNIQUE", "CHECK", "DEFAULT", "NOT NULL"], "answer": "UNIQUE", "difficulty": "facile"},
+  {"question": "Quel ORM est utilisé par FastAPI dans ce projet ?", "choices": ["SQLAlchemy", "Hibernate", "Doctrine"], "answer": "A", "difficulty": "facile"}
+]
