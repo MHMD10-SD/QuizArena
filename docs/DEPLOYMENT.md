@@ -10,7 +10,11 @@ Ordre conseillé : base de données → backend → frontend → mise à jour du
 3. Copier la **connection string** (onglet *Connection details*), de la forme :
    `postgresql://USER:PASSWORD@ep-xxxx.eu-central-1.aws.neon.tech/quizarena?sslmode=require`
 
-> Supabase fonctionne aussi : *Project settings → Database → Connection string (URI)*.
+> **Supabase** (base utilisée en production) : créer un projet (région *Central EU (Frankfurt)*), **décocher
+> « Enable Data API »** (sinon les tables, dont `users`, sont exposées par l'API publique de Supabase ; le
+> backend se connecte directement à PostgreSQL et n'en a pas besoin), puis *Connect → **Session pooler***.
+> Ne pas prendre « Direct connection » : elle n'est joignable qu'en IPv6, que Render ne gère pas ; ni le
+> « Transaction pooler » (port 6543), incompatible avec les requêtes préparées de `psycopg`.
 > Le préfixe `postgres://` ou `postgresql://` est converti automatiquement vers le driver `psycopg`.
 
 ## 2. Backend — Render
@@ -50,7 +54,8 @@ cd backend
 export DATABASE_URL="postgresql://...neon.tech/quizarena?sslmode=require"
 export JWT_SECRET_KEY="n-importe-quelle-chaine-de-32-caracteres-minimum"
 alembic upgrade head
-python -m scripts.seed          # --reset pour tout effacer et recommencer
+python -m scripts.seed --no-admin   # sans le compte admin de démo (son mot de passe est public)
+                                    # --reset pour tout effacer et recommencer
 ```
 
 ### Créer le premier administrateur

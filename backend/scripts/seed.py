@@ -123,10 +123,10 @@ def wipe(db: Session) -> None:
     db.commit()
 
 
-def create_users(db: Session) -> dict[str, User]:
+def create_users(db: Session, specs: list[tuple[str, str, UserRole]]) -> dict[str, User]:
     hashed = hash_password(DEMO_PASSWORD)
     users = {}
-    for email, name, role in USERS:
+    for email, name, role in specs:
         user = User(email=email, full_name=name, hashed_password=hashed, role=role)
         db.add(user)
         users[email] = user
@@ -219,9 +219,9 @@ def simulate_attempt(
     )
 
 
-def seed(db: Session) -> None:
+def seed(db: Session, specs: list[tuple[str, str, UserRole]] = USERS) -> None:
     rng = random.Random(2026)
-    users = create_users(db)
+    users = create_users(db, specs)
     teacher = users["enseignant@quizarena.app"]
     print(f"- {len(users)} utilisateurs créés")
 
@@ -261,7 +261,13 @@ def seed(db: Session) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Seed the QuizArena database")
     parser.add_argument("--reset", action="store_true", help="delete all data before seeding")
+    parser.add_argument(
+        "--no-admin",
+        action="store_true",
+        help="skip the demo admin (its password is public): use on a public deployment",
+    )
     args = parser.parse_args()
+    specs = [u for u in USERS if not (args.no_admin and u[2] is UserRole.ADMIN)]
 
     with SessionLocal() as db:
         if args.reset:
@@ -272,10 +278,10 @@ def main() -> int:
                 "La base contient déjà des données : rien à faire (utilisez --reset pour repartir de zéro)."
             )
             return 0
-        seed(db)
+        seed(db, specs)
 
     print(f"\nTerminé. Mot de passe des comptes de démo : {DEMO_PASSWORD}")
-    for email, _name, role in USERS:
+    for email, _name, role in specs:
         print(f"  {role.value:<8} {email}")
     return 0
 
