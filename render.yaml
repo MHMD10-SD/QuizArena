@@ -1,0 +1,33 @@
+# Render Blueprint for the backend (free Web Service). See docs/DEPLOYMENT.md.
+services:
+  - type: web
+    name: quizarena-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Migrations run at every start so the Neon/Supabase schema is always up to date.
+    # --proxy-headers: trust Render's proxy for the client IP (used by the login rate limits).
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      - key: DATABASE_URL
+        sync: false # paste the Neon/Supabase connection string in the Render dashboard
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false # e.g. https://quizarena.vercel.app
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: '60'
+      - key: NETWORK_MARGIN_SECONDS
+        value: '10'
+      - key: ENVIRONMENT
+        value: production
+      - key: ANTHROPIC_API_KEY
+        sync: false # AI tutor; leave empty to disable the chat
+      - key: LLM_MODEL
+        value: claude-haiku-5-5
+      - key: CHAT_MAX_USER_MESSAGES
+        value: '30'
