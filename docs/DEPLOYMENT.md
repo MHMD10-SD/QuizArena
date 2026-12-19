@@ -72,8 +72,10 @@ Cet administrateur peut ensuite donner le rôle d'enseignant depuis la page « U
 
 ## 3. Frontend — Vercel
 
-> **Déploiement actuel** : le dépôt appartient au chef de projet, donc Vercel ne peut pas s'y connecter sans
-> son accord. Le frontend est déployé depuis un poste avec la CLI (pas de déploiement automatique au push) :
+> **Déploiement actuel** : le dépôt appartient au chef de projet, donc ni Render ni Vercel ne reçoivent ses
+> notifications de push : **aucun déploiement automatique**. Après un push :
+> - API : Render → service `quizarena-api` → **Manual Deploy → Deploy latest commit** ;
+> - frontend : depuis un poste, avec la CLI Vercel :
 >
 > ```powershell
 > cd frontend
