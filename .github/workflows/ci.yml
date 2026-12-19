@@ -77,6 +77,33 @@ jobs:
           python -m scripts.seed --reset
           alembic downgrade base
 
+  docker:
+    name: Docker — images build and the stack starts
+    runs-on: ubuntu-latest
+    env:
+      # Throw-away values for CI only.
+      POSTGRES_PASSWORD: ciOnlyPassword0123456789
+      JWT_SECRET_KEY: ci-only-secret-key-not-used-anywhere-else-0123456789
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the images and start the stack (waits for the health checks)
+        run: docker compose up --build -d --wait
+      - name: Smoke test
+        run: |
+          curl -fsS http://localhost:8000/health
+          curl -fsS -o /dev/null http://localhost:8080/
+          curl -fsS -o /dev/null http://localhost:8080/student
+          curl -fsSI http://localhost:8080/ | grep -i "content-security-policy"
+          docker compose run --rm seed
+          curl -fsS -X POST http://localhost:8000/api/auth/login -H "Content-Type: application/json" \
+            -d '{"email":"lina@quizarena.app","password":"QuizArena2026"}' | grep -q access_token
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs
+      - name: Stop
+        if: always()
+        run: docker compose down -v
+
   frontend:
     name: Frontend — lint & build
     runs-on: ubuntu-latest

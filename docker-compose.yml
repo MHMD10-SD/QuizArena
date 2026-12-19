@@ -1,0 +1,68 @@
+# QuizArena — full stack in containers: PostgreSQL + API (FastAPI) + web app (nginx).
+#
+#   cp .env.example .env              # then fill in the two secrets
+#   docker compose up --build -d      # http://localhost:8080 (API: http://localhost:8000/docs)
+#   docker compose run --rm seed      # optional: demo accounts and quizzes
+#   docker compose down               # stop (add -v to also delete the database)
+name: quizarena
+
+x-api-env: &api-env
+  DATABASE_URL: postgresql://quizarena:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}@db:5432/quizarena
+  JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env (see .env.example)}
+  CORS_ORIGINS: http://localhost:8080
+  ENVIRONMENT: development
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: quizarena
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
+      POSTGRES_DB: quizarena
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U quizarena -d quizarena']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    # No published port: only the API reaches the database, inside the Docker network.
+
+  api:
+    build: ./backend
+    environment: *api-env
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '8000:8000'
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8000
+    environment:
+      API_ORIGIN: http://localhost:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '8080:8080'
+    restart: unless-stopped
+
+  # One-off: `docker compose run --rm seed` (add `--reset` to wipe and recreate the demo data).
+  seed:
+    build: ./backend
+    profiles: [tools]
+    environment: *api-env
+    depends_on:
+      api:
+        condition: service_healthy
+    entrypoint: ['python', '-m', 'scripts.seed']
+
+volumes:
+  pgdata:

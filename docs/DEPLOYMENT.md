@@ -98,6 +98,21 @@ Cet administrateur peut ensuite donner le rôle d'enseignant depuis la page « U
 2. Ouvrir l'URL Vercel, se connecter avec un compte de démonstration du README.
 3. Remplacer les liens et le badge CI dans `README.md` (`OWNER/REPO`).
 
+## 5. Variante : tout héberger avec Docker
+
+`docker-compose.yml` (racine) lance PostgreSQL, l'API et le site sur n'importe quelle machine avec Docker :
+voir « Lancer avec Docker » dans le README. Pour un serveur public :
+
+- placer un reverse proxy HTTPS (Caddy, Traefik, nginx) devant `web` et `api` ;
+- reconstruire `web` avec `VITE_API_URL` = l'URL publique de l'API, et mettre la même origine dans
+  `API_ORIGIN` (CSP) et l'URL du site dans `CORS_ORIGINS` ;
+- passer `ENVIRONMENT=production` et `FORWARDED_ALLOW_IPS` = l'adresse du proxy (jamais `*` si l'API
+  est joignable sans passer par lui : un client pourrait sinon falsifier son IP et contourner les limites
+  de connexion).
+
+Les images (`backend/Dockerfile`, `frontend/Dockerfile`) tournent sans droits root et ont un
+`HEALTHCHECK`. La CI construit les deux images, démarre la pile et la teste à chaque push et PR.
+
 ## Dépannage
 
 | Symptôme | Cause probable |

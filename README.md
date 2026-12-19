@@ -95,7 +95,7 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 | 🔐 **Sécurité** | JWT révocable · bcrypt · RBAC · anti force brute · CSP stricte · CORS strict |
 | 🧪 **Tests** | pytest (unitaires + intégration, SQLite et PostgreSQL) |
 | 🧰 **Qualité** | black · ruff · ESLint · Prettier · vérification des traductions |
-| 🚀 **CI/CD** | GitHub Actions · Vercel (frontend) · Render (backend) |
+| 🚀 **CI/CD** | GitHub Actions · Docker / Docker Compose · Vercel (frontend) · Render (backend) |
 
 ---
 
@@ -174,7 +174,24 @@ Créés par le script de seeding (`python -m scripts.seed`). Mot de passe pour t
 
 ---
 
-## 🚀 Installation en local
+## 🐳 Lancer avec Docker (le plus simple)
+
+Seul prérequis : **Docker** avec Docker Compose (Docker Desktop, ou Docker dans WSL).
+Tout tourne dans des conteneurs : PostgreSQL 16, l'API (non-root, migrations au démarrage) et le site
+servi par nginx avec les mêmes en-têtes de sécurité que sur Vercel.
+
+```bash
+cp .env.example .env              # puis renseigner POSTGRES_PASSWORD et JWT_SECRET_KEY
+docker compose up --build -d      # site : http://localhost:8080 · API : http://localhost:8000/docs
+docker compose run --rm seed      # facultatif : comptes et quiz de démonstration
+docker compose logs -f api        # suivre les journaux de l'API
+docker compose down               # arrêter (ajouter -v pour supprimer aussi la base)
+```
+
+La base n'est pas exposée hors du réseau Docker. Pour un administrateur :
+`docker compose run --rm --entrypoint python seed -m scripts.create_admin admin@exemple.com "Nom"`.
+
+## 🚀 Installation en local (sans Docker)
 
 ### Prérequis
 - 🐍 Python 3.12+
@@ -311,6 +328,7 @@ QuizArena/
 │   ├── 📄 UML.md         # Sources Mermaid des diagrammes à jour
 │   ├── 📄 ADR.md · SECURITY.md · DEPLOYMENT.md · SPRINT_1.md · SPRINT_2.md
 │   └── 📄 BACKLOG.md
+├── 📄 docker-compose.yml # Pile complète en conteneurs (PostgreSQL, API, site)
 ├── 📄 render.yaml        # Déploiement du backend sur Render
 ├── 📄 .gitignore
 └── 📄 README.md

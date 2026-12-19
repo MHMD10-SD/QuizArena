@@ -1,0 +1,34 @@
+# Same security headers as vercel.json. They are set once at server level and never with
+# add_header inside a location (that would silently drop them for that location).
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+    server_tokens off;
+
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ${API_ORIGIN}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # Hashed file names: cache for a year.
+    location /assets/ {
+        expires 1y;
+        try_files $uri =404;
+    }
+
+    # The page itself is always revalidated, so a new deployment is picked up at once.
+    location = /index.html {
+        expires -1;
+    }
+
+    # Single-page app: every route (/student, /profile...) serves index.html.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
