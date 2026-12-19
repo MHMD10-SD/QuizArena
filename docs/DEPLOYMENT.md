@@ -72,6 +72,19 @@ Cet administrateur peut ensuite donner le rôle d'enseignant depuis la page « U
 
 ## 3. Frontend — Vercel
 
+> **Déploiement actuel** : le dépôt appartient au chef de projet, donc Vercel ne peut pas s'y connecter sans
+> son accord. Le frontend est déployé depuis un poste avec la CLI (pas de déploiement automatique au push) :
+>
+> ```powershell
+> cd frontend
+> npx vercel login                      # une fois
+> npx vercel link --yes --project quizarena
+> npx vercel env add VITE_API_URL production   # https://quizarena-api-s9sg.onrender.com
+> npx vercel deploy --prod --yes
+> ```
+>
+> Production : <https://quizarena-indol.vercel.app> · API : <https://quizarena-api-s9sg.onrender.com>.
+
 1. Sur <https://vercel.com> : **Add New → Project**, importer le dépôt.
 2. *Root directory* : `frontend` — *Framework preset* : **Vite** (build `npm run build`, sortie `dist`).
 3. Variable d'environnement : `VITE_API_URL` = `https://<service>.onrender.com` (sans `/` final).

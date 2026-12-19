@@ -89,7 +89,7 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 |:--|:--|
 | 🎨 **Frontend** | React 19 · Vite · Tailwind CSS 4 · React Router · Context API |
 | ⚙️ **Backend** | Python · FastAPI · SQLAlchemy 2 · Pydantic v2 · Alembic · PyJWT |
-| 🗄️ **Base de données** | PostgreSQL (Neon en production, WSL en local) · SQLite possible pour le développement |
+| 🗄️ **Base de données** | PostgreSQL (Supabase en production, WSL en local) · SQLite possible pour le développement |
 | 🤖 **IA** | Claude Haiku 5.5 (SDK `anthropic`) |
 | 🔐 **Sécurité** | JWT révocable · bcrypt · RBAC · anti force brute · CSP stricte · CORS strict |
 | 🧪 **Tests** | pytest (unitaires + intégration, SQLite et PostgreSQL) |
@@ -104,7 +104,7 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 flowchart LR
   U["🧑 Navigateur<br/>SPA React"] -- "HTTPS / REST + JWT" --> A["⚙️ API FastAPI<br/>Render"]
   U -- "HTTPS" --> V["▲ Vercel<br/>build statique"]
-  A -- "TLS / PostgreSQL" --> D[("🗄️ PostgreSQL<br/>Neon")]
+  A -- "TLS / PostgreSQL" --> D[("🗄️ PostgreSQL<br/>Supabase")]
   A -- "HTTPS, timeout court" --> T["🌍 Open Trivia DB"]
   A -- "HTTPS" --> C["🤖 API Claude"]
 ```
@@ -152,9 +152,9 @@ Premier jet de conception (Sprint 1) : [`docs/uml/01-cas-utilisation.md`](docs/u
 
 | Ressource | Lien |
 |:--|:--|
-| 🌐 Application déployée | 🚧 à venir |
-| ⚙️ API backend | 🚧 à venir |
-| 📚 Documentation API (`/docs`) | 🚧 à venir |
+| 🌐 Application déployée | https://quizarena-indol.vercel.app |
+| ⚙️ API backend | https://quizarena-api-s9sg.onrender.com (offre gratuite : ~50 s de réveil après inactivité) |
+| 📚 Documentation API (`/docs`) | https://quizarena-api-s9sg.onrender.com/docs |
 | 📋 Tableau Kanban | https://github.com/users/MHMD10-SD/projects/2 |
 
 ---
@@ -331,7 +331,7 @@ QuizArena/
 - [x] 🏆 Classement et statistiques
 - [x] 🤖 Assistant IA pour discuter des résultats
 - [x] 🛡️ Renforcement de la sécurité
-- [ ] 🚀 Déploiement (Vercel, Render, Neon)
+- [x] 🚀 Déploiement (Vercel, Render, Supabase)
 
 ---
 
