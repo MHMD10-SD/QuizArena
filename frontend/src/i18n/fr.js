@@ -20,6 +20,7 @@ export const fr = {
     language: 'Langue',
   },
   nav: {
+    profile: 'Mon profil',
     users: 'Utilisateurs',
     main: 'Navigation principale',
     myQuizzes: 'Mes quiz',
@@ -412,6 +413,10 @@ export const fr = {
       '{requested} question(s) « {difficulty} » demandée(s) mais seulement {available} disponible(s)',
   },
   errors: {
+    invalid_current_password: 'Le mot de passe actuel est incorrect.',
+    password_unchanged: "Le nouveau mot de passe doit être différent de l'actuel.",
+    password_contains_personal_info:
+      'Le mot de passe ne doit pas contenir votre nom ni votre email.',
     too_many_attempts: 'Trop de tentatives. Pour votre sécurité, réessayez dans {minutes} min.',
     token_revoked: 'Votre session a été fermée. Reconnectez-vous.',
     admin_only: 'Action réservée aux administrateurs.',
@@ -564,7 +569,29 @@ export const fr = {
     teacherPlural: 'Enseignants',
     adminPlural: 'Administrateurs',
   },
+  profile: {
+    eyebrow: 'Compte',
+    title: 'Mon profil',
+    subtitle: 'Vos informations et la sécurité de votre compte.',
+    memberSince: 'Membre depuis',
+    emailLocked: "L'email et le rôle ne se modifient pas ici : contactez un administrateur.",
+    nameTitle: "Nom d'affichage",
+    nameSubtitle: 'Visible dans les classements et par vos enseignants.',
+    saveName: 'Enregistrer le nom',
+    nameSaved: 'Nom mis à jour.',
+    saveFailed: "Impossible d'enregistrer",
+    passwordTitle: 'Mot de passe',
+    passwordSubtitle: 'Changer de mot de passe déconnecte vos autres appareils.',
+    currentPassword: 'Mot de passe actuel',
+    newPassword: 'Nouveau mot de passe',
+    confirmPassword: 'Confirmer le nouveau mot de passe',
+    currentRequired: 'Saisissez votre mot de passe actuel.',
+    changePassword: 'Changer le mot de passe',
+    passwordChanged: 'Mot de passe changé. Vos autres sessions ont été déconnectées.',
+    passwordFailed: 'Mot de passe non modifié',
+  },
   admin: {
+    auditPasswordChanged: '{actor} a changé son mot de passe',
     activityTitle: 'Activité récente',
     activitySubtitle:
       'Journal des actions sensibles : changements de rôle et suppressions de quiz.',

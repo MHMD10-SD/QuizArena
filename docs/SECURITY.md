@@ -13,6 +13,8 @@ Chaque point renvoie au code concerné.
 | Anti force brute (réseau) | 20 échecs en 15 min depuis une même adresse IP, quel que soit l'email | idem |
 | Limite d'inscriptions | 10 comptes par heure et par adresse IP | `auth_service.register` |
 | Jetons JWT | HS256, signés avec `JWT_SECRET_KEY` (≥ 32 caractères, jamais dans le code), expiration 60 min ; champs `sub`, `exp` et `ver` obligatoires | `app/core/security.py` |
+| Changement de mot de passe | `POST /api/auth/me/password` exige le mot de passe actuel (un jeton volé ne suffit pas), applique la même politique qu'à l'inscription, compte les erreurs comme des échecs de connexion (même blocage 429), déconnecte les autres sessions (`token_version`) et est journalisé (`password_changed`) | `auth_service.change_password` |
+| Profil | `PATCH /api/auth/me` ne modifie que le nom (`extra="forbid"` : impossible de changer son rôle ou son email) | `app/schemas/auth.py` |
 | Déconnexion réelle | `POST /api/auth/logout` incrémente `users.token_version` : tous les jetons émis avant (vol, autre appareil) sont refusés (`401 token_revoked`) | `app/api/deps.py`, `auth_service.logout` |
 
 Les compteurs sont stockés en base (table `auth_attempts`, purgée après 24 h) : ils survivent aux

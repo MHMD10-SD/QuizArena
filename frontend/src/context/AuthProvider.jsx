@@ -64,6 +64,24 @@ export function AuthProvider({ children }) {
     [handleTokenResponse],
   );
 
+  // Profile changes keep the current token; a password change returns a new one.
+  const updateProfile = useCallback(async (data) => {
+    const freshUser = await authApi.updateProfile(data);
+    setSession((current) => {
+      if (!current) return current;
+      const next = { ...current, user: freshUser };
+      writeStoredSession(next);
+      return next;
+    });
+    return freshUser;
+  }, []);
+
+  const changePassword = useCallback(
+    async (currentPassword, newPassword) =>
+      handleTokenResponse(await authApi.changePassword(currentPassword, newPassword)),
+    [handleTokenResponse],
+  );
+
   const logout = useCallback(
     (message = null) => {
       applySession(null);
@@ -112,8 +130,10 @@ export function AuthProvider({ children }) {
       login,
       register,
       logout,
+      updateProfile,
+      changePassword,
     }),
-    [session, sessionMessage, login, register, logout],
+    [session, sessionMessage, login, register, logout, updateProfile, changePassword],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

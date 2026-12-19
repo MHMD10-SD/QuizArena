@@ -89,7 +89,12 @@ export function Layout() {
           <div className="ml-auto flex flex-wrap items-center gap-3.5 text-sm">
             <LanguageSwitcher />
             {user && (
-              <div className="flex items-center gap-2.5">
+              <Link
+                to="/profile"
+                aria-label={t('nav.profile')}
+                title={t('nav.profile')}
+                className="flex items-center gap-2.5 rounded-[12px] py-1 pr-2 pl-1 transition hover:bg-white/10"
+              >
                 <span
                   aria-hidden="true"
                   className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-gold-400 text-[13px] font-bold text-ink-900"
@@ -100,7 +105,7 @@ export function Layout() {
                   <strong className="block font-semibold">{user.full_name}</strong>
                   <span className="text-xs text-ink-300">{t(`roles.${role}`)}</span>
                 </span>
-              </div>
+              </Link>
             )}
             {user && (
               <button

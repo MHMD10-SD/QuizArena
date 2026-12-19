@@ -40,6 +40,9 @@ function AuditFeed({ refreshKey }) {
         count: event.details.attempts ?? 0,
       });
     }
+    if (event.action === 'password_changed') {
+      return t('admin.auditPasswordChanged', { actor });
+    }
     return t('admin.auditOther', { actor, action: event.action });
   }
 

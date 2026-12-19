@@ -1,4 +1,4 @@
-"""Sign-up, login (with brute-force protection), tokens and server-side logout."""
+"""Sign-up, login (with brute-force protection), tokens, server-side logout and profile."""
 
 from datetime import datetime, timedelta
 
@@ -7,13 +7,26 @@ from sqlalchemy.orm import Session
 
 from app.core.clock import ensure_utc, utcnow
 from app.core.config import get_settings
-from app.core.exceptions import ConflictError, TooManyRequestsError, UnauthorizedError
+from app.core.exceptions import (
+    BadRequestError,
+    ConflictError,
+    TooManyRequestsError,
+    UnauthorizedError,
+)
 from app.core.security import create_access_token, hash_password, verify_password
+from app.domain.passwords import contains_personal_info
 from app.domain.throttle import Limit, retry_after
 from app.models import User, UserRole
 from app.models.security import LOGIN, REGISTER
 from app.repositories import security_repo, user_repo
-from app.schemas.auth import RegisterRequest, TokenResponse, UserOut
+from app.schemas.auth import (
+    PasswordChange,
+    ProfileUpdate,
+    RegisterRequest,
+    TokenResponse,
+    UserOut,
+)
+from app.services import audit_service
 
 # Used to spend the same bcrypt time whether or not the email exists (no user enumeration by timing).
 _DUMMY_HASH = hash_password("timing-attack-protection-0")
@@ -129,3 +142,40 @@ def logout(db: Session, user: User) -> None:
     """Server-side logout: every token issued so far for this user stops working."""
     user.token_version += 1
     db.commit()
+
+
+def update_profile(db: Session, user: User, data: ProfileUpdate) -> User:
+    user.full_name = data.full_name
+    db.commit()
+    return user
+
+
+def change_password(
+    db: Session, user: User, data: PasswordChange, ip: str, *, now: datetime | None = None
+) -> User:
+    """Requires the current password, so a stolen token alone cannot take over the account.
+    Wrong guesses count as failed logins (same lockout). On success every other session is
+    signed out (token_version) and the caller issues a fresh token for this one."""
+    now = now or utcnow()
+    _check_login_limits(db, user.email, ip, now)
+    valid = verify_password(data.current_password, user.hashed_password)
+    security_repo.record_attempt(db, LOGIN, ip, valid, now, email=user.email)
+    if not valid:
+        db.commit()
+        raise BadRequestError("Mot de passe actuel incorrect.", "invalid_current_password")
+    if verify_password(data.new_password, user.hashed_password):
+        db.commit()
+        raise BadRequestError(
+            "Le nouveau mot de passe doit être différent de l'actuel.", "password_unchanged"
+        )
+    if contains_personal_info(data.new_password, user.email, user.full_name):
+        db.commit()
+        raise BadRequestError(
+            "Le mot de passe ne doit pas contenir votre nom ni votre email.",
+            "password_contains_personal_info",
+        )
+    user.hashed_password = hash_password(data.new_password)
+    user.token_version += 1
+    audit_service.record(db, user, audit_service.PASSWORD_CHANGED, target=user, ip=ip)
+    db.commit()
+    return user

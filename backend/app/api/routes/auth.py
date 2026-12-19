@@ -4,7 +4,14 @@ from fastapi import APIRouter, Depends, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.api.deps import ClientIp, CurrentUser, DbSession
-from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserOut
+from app.schemas.auth import (
+    LoginRequest,
+    PasswordChange,
+    ProfileUpdate,
+    RegisterRequest,
+    TokenResponse,
+    UserOut,
+)
 from app.services import auth_service
 
 router = APIRouter(prefix="/auth", tags=["Authentification"])
@@ -43,3 +50,19 @@ def logout(user: CurrentUser, db: DbSession):
 @router.get("/me", response_model=UserOut)
 def me(user: CurrentUser) -> UserOut:
     return UserOut.model_validate(user)
+
+
+@router.patch("/me", response_model=UserOut)
+def update_me(data: ProfileUpdate, user: CurrentUser, db: DbSession) -> UserOut:
+    """Change the display name (email and role cannot be changed here)."""
+    return UserOut.model_validate(auth_service.update_profile(db, user, data))
+
+
+@router.post("/me/password", response_model=TokenResponse)
+def change_password(
+    data: PasswordChange, user: CurrentUser, db: DbSession, ip: ClientIp
+) -> TokenResponse:
+    """400 `invalid_current_password` / `password_unchanged`; 429 after repeated wrong
+    current passwords. Signs out every other session and returns a new token for this one."""
+    user = auth_service.change_password(db, user, data, ip)
+    return auth_service.issue_token(user)

@@ -30,6 +30,7 @@ flowchart LR
 
     subgraph Systeme["Système QuizArena — périmètre du MVP"]
         UC1(("S'inscrire (compte étudiant)<br/>/ se connecter"))
+        UC16(("Gérer son profil<br/>(nom, mot de passe)"))
         UC14(("Donner ou retirer<br/>le rôle d'enseignant"))
         UC15(("Consulter le journal<br/>d'audit"))
         UC2(("Créer / modifier un quiz<br/>(barème, durée, tirage)"))
@@ -58,6 +59,9 @@ flowchart LR
     Enseignant --- UC7
     Enseignant --- UC12
     Etudiant --- UC1
+    Etudiant --- UC16
+    Enseignant --- UC16
+    Admin --- UC16
     Etudiant --- UC8
     Etudiant --- UC11
     Etudiant --- UC12

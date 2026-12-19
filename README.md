@@ -65,6 +65,7 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 
 ### 🌐 Pour tous
 - 🔐 Authentification JWT, mots de passe hachés avec bcrypt
+- 👤 **Page « Mon profil »** : modifier son nom d'affichage et son mot de passe (mot de passe actuel exigé ; le changement déconnecte les autres appareils). L'email et le rôle ne sont pas modifiables par l'utilisateur.
 - 🇫🇷 / 🇬🇧 Interface bilingue français / anglais (choix mémorisé) : l'API renvoie pour chaque erreur un `code` stable et des `params`, traduits par le frontend
 - 📱 Interface responsive, indicateurs de chargement, gestion du **cold start** de Render (route `/health` + bannière)
 
@@ -243,7 +244,7 @@ npm run i18n:check
 npm run build
 ```
 
-- ✅ **141 tests pytest** : 87 tests unitaires sur la logique métier pure (chrono, états, score, tirage, statistiques, import, sécurité…) et 54 tests d'intégration de bout en bout (HTTP → API → base de test). Définir `TEST_DATABASE_URL` pour les lancer sur PostgreSQL.
+- ✅ **162 tests pytest** : 87 tests unitaires sur la logique métier pure (chrono, états, score, tirage, statistiques, import, sécurité…) et 75 tests d'intégration de bout en bout (HTTP → API → base de test). Définir `TEST_DATABASE_URL` pour les lancer sur PostgreSQL.
 - 🌍 `npm run i18n:check` vérifie que le français et l'anglais ont les mêmes clés et paramètres et que chaque code d'erreur du backend est traduit.
 - 🤖 La CI GitHub Actions (`.github/workflows/ci.yml`) exécute à chaque push / PR : black, ruff, pytest (SQLite **et** PostgreSQL), migrations + seed sur PostgreSQL, Prettier, ESLint, vérification i18n et build.
 

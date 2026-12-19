@@ -7,6 +7,7 @@ import { AttemptResultPage } from './pages/AttemptResultPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { ProfilePage } from './pages/ProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
 import { MyAttemptsPage } from './pages/student/MyAttemptsPage';
 import { QuizStartPage } from './pages/student/QuizStartPage';
@@ -29,6 +30,16 @@ export default function App() {
         <Route index element={<HomeRedirect />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
+
+        {/* Every role */}
+        <Route
+          path="profile"
+          element={
+            <RequireAuth>
+              <ProfilePage />
+            </RequireAuth>
+          }
+        />
 
         {/* Students */}
         <Route

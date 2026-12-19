@@ -9,6 +9,13 @@ export const authApi = {
     apiRequest('/api/auth/login', { method: 'POST', body: { email, password } }),
   register: (data) => apiRequest('/api/auth/register', { method: 'POST', body: data }),
   me: () => apiRequest('/api/auth/me'),
+  updateProfile: (data) => apiRequest('/api/auth/me', { method: 'PATCH', body: data }),
+  // Returns a new token: every other session is signed out on the server.
+  changePassword: (currentPassword, newPassword) =>
+    apiRequest('/api/auth/me/password', {
+      method: 'POST',
+      body: { current_password: currentPassword, new_password: newPassword },
+    }),
   // Revokes the token on the server (all devices). A 401 here just means it already was.
   logout: () =>
     apiRequest('/api/auth/logout', {
