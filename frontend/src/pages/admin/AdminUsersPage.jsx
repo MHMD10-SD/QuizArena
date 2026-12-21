@@ -43,6 +43,12 @@ function AuditFeed({ refreshKey }) {
     if (event.action === 'password_changed') {
       return t('admin.auditPasswordChanged', { actor });
     }
+    if (event.action === 'password_reset') {
+      return t('admin.auditPasswordReset', {
+        actor,
+        target: event.target_name ?? t('admin.deletedUser'),
+      });
+    }
     return t('admin.auditOther', { actor, action: event.action });
   }
 
@@ -82,7 +88,43 @@ function AuditFeed({ refreshKey }) {
   );
 }
 
-/** Administrators list accounts and grant / remove the teacher role. */
+/** The temporary password, shown once: the server only keeps its hash. */
+function TemporaryPassword({ name, password, onClose }) {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState(null); // null | true | false (clipboard refused)
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(password);
+      setCopied(true);
+    } catch {
+      setCopied(false); // the text stays selectable
+    }
+  }
+
+  return (
+    <div className="mb-4 rounded-2xl border border-gold-200 bg-gold-50 p-5" role="status">
+      <p className="font-bold text-gold-900">{t('admin.temporaryTitle', { name })}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2.5">
+        <code className="rounded-xl bg-white px-4 py-2.5 font-mono text-lg font-bold tracking-wide text-ink-900 ring-1 ring-gold-200 select-all">
+          {password}
+        </code>
+        <Button size="sm" variant="secondary" onClick={copy}>
+          {copied ? t('admin.copied') : t('admin.copy')}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onClose}>
+          {t('admin.temporaryDone')}
+        </Button>
+      </div>
+      {copied === false && (
+        <p className="mt-2 text-sm font-semibold text-gold-900">{t('admin.copyFailed')}</p>
+      )}
+      <p className="mt-3 text-sm leading-relaxed text-[#5A3A10]">{t('admin.temporaryBody')}</p>
+    </div>
+  );
+}
+
+/** Administrators list accounts, grant / remove the teacher role and reset passwords. */
 export function AdminUsersPage() {
   const { t, describeError } = useI18n();
   const { user: me } = useAuth();
@@ -92,6 +134,7 @@ export function AdminUsersPage() {
   const [busyId, setBusyId] = useState(null);
   const [notice, setNotice] = useState(null); // { variant, text }
   const [auditKey, setAuditKey] = useState(0);
+  const [temporary, setTemporary] = useState(null); // { name, password }
 
   // Search as the admin types, after a short pause.
   useEffect(() => {
@@ -140,6 +183,27 @@ export function AdminUsersPage() {
     }
   }
 
+  async function resetPassword(target) {
+    if (!window.confirm(t('admin.confirmReset', { name: target.full_name }))) return;
+    setBusyId(target.id);
+    setNotice(null);
+    setTemporary(null);
+    try {
+      const { user, temporary_password: password } = await adminApi.resetPassword(target.id);
+      setData((previous) => ({
+        ...previous,
+        users: previous.users.map((u) => (u.id === user.id ? user : u)),
+      }));
+      setTemporary({ name: user.full_name, password });
+      setAuditKey((key) => key + 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' }); // the password is above the table
+    } catch (err) {
+      setNotice({ variant: 'error', text: describeError(err) });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <>
       <PageHeader
@@ -148,8 +212,16 @@ export function AdminUsersPage() {
         subtitle={t('admin.subtitle')}
       />
 
+      {temporary && (
+        <TemporaryPassword
+          key={temporary.password}
+          {...temporary}
+          onClose={() => setTemporary(null)}
+        />
+      )}
+
       {data && (
-        <div className="mb-7 grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))]">
+        <div className="mb-7 grid grid-cols-3 gap-2.5 sm:gap-3.5">
           <StatCard label={t('admin.countStudents')} value={data.counts.student} />
           <StatCard label={t('admin.countTeachers')} value={data.counts.teacher} />
           <StatCard
@@ -211,7 +283,7 @@ export function AdminUsersPage() {
       {data && data.users.length > 0 && (
         <div className="overflow-x-auto rounded-[20px] border border-ink-200 bg-white">
           <table className="min-w-full divide-y divide-ink-200 text-sm">
-            <thead className="bg-ink-50 text-left text-xs font-semibold text-ink-500 uppercase">
+            <thead className="bg-ink-50 text-left text-xs font-semibold text-ink-500">
               <tr>
                 <th className="px-4 py-3">{t('admin.colUser')}</th>
                 <th className="px-4 py-3">{t('admin.colRole')}</th>
@@ -240,6 +312,9 @@ export function AdminUsersPage() {
                     </td>
                     <td className="px-4 py-3">
                       <Badge color={ROLE_COLORS[u.role]}>{t(`roles.${u.role}`)}</Badge>
+                      {u.must_change_password && (
+                        <p className="mt-1 text-xs text-gold-800">{t('admin.temporaryPending')}</p>
+                      )}
                     </td>
                     <td className="hidden px-4 py-3 text-right text-ink-600 md:table-cell">
                       {u.role === 'teacher'
@@ -250,26 +325,39 @@ export function AdminUsersPage() {
                       {formatDate(u.created_at)}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      {u.role === 'admin' ? (
-                        <span className="text-xs text-ink-500">{t('admin.adminLocked')}</span>
-                      ) : u.role === 'student' ? (
-                        <Button
-                          size="sm"
-                          loading={busyId === u.id}
-                          onClick={() => changeRole(u, 'teacher')}
-                        >
-                          {t('admin.makeTeacher')}
-                        </Button>
-                      ) : (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          loading={busyId === u.id}
-                          onClick={() => changeRole(u, 'student')}
-                        >
-                          {t('admin.makeStudent')}
-                        </Button>
-                      )}
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        {u.role !== 'admin' && (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            disabled={busyId === u.id}
+                            aria-label={t('admin.resetPasswordFor', { name: u.full_name })}
+                            onClick={() => resetPassword(u)}
+                          >
+                            {t('admin.resetPassword')}
+                          </Button>
+                        )}
+                        {u.role === 'admin' ? (
+                          <span className="text-xs text-ink-500">{t('admin.adminLocked')}</span>
+                        ) : u.role === 'student' ? (
+                          <Button
+                            size="sm"
+                            loading={busyId === u.id}
+                            onClick={() => changeRole(u, 'teacher')}
+                          >
+                            {t('admin.makeTeacher')}
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            loading={busyId === u.id}
+                            onClick={() => changeRole(u, 'student')}
+                          >
+                            {t('admin.makeStudent')}
+                          </Button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );

@@ -32,6 +32,7 @@ flowchart LR
         UC1(("S'inscrire (compte étudiant)<br/>/ se connecter"))
         UC16(("Gérer son profil<br/>(nom, mot de passe)"))
         UC14(("Donner ou retirer<br/>le rôle d'enseignant"))
+        UC17(("Réinitialiser un mot<br/>de passe oublié"))
         UC15(("Consulter le journal<br/>d'audit"))
         UC2(("Créer / modifier un quiz<br/>(barème, durée, tirage)"))
         UC3(("Gérer les questions QCM"))
@@ -51,6 +52,7 @@ flowchart LR
     Admin --- UC1
     Admin --- UC14
     Admin --- UC15
+    Admin --- UC17
     Enseignant --- UC2
     Enseignant --- UC3
     Enseignant --- UC4
@@ -73,7 +75,7 @@ flowchart LR
     UC8 -. "«include»" .-> UC10
     UC10 -. "«extend» temps écoulé :<br/>soumission automatique / refus" .-> UC8
     UC7 -. "«include»" .-> UC11
-    UC13 -. "«extend» après la soumission" .-> UC11
+    UC13 -. "«extend» si correction visible" .-> UC11
 ```
 
 ---
@@ -93,6 +95,7 @@ classDiagram
         +str hashed_password «bcrypt»
         +UserRole role
         +int token_version
+        +bool must_change_password
         +datetime created_at
     }
 
@@ -319,7 +322,7 @@ sequenceDiagram
         A->>A: Valide que chaque question et chaque choix appartiennent à la tentative
         A->>A: Score pondéré en Decimal (+points_correct, -penalty_wrong, 0 sans réponse)
         A->>DB: UPDATE attempt_questions + attempt (SUBMITTED, score) + COMMIT
-        A-->>F: 200 résultat + correction détaillée
+        A-->>F: 200 résultat (correction seulement si aucune tentative restante)
     end
     F->>E: Page de résultat (score, correction, lien classement)
 ```

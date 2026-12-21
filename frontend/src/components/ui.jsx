@@ -100,13 +100,9 @@ export function Card({ className = '', children }) {
 
 export function PageHeader({ eyebrow, title, subtitle, actions }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
       <div className="min-w-0">
-        {eyebrow && (
-          <p className="text-sm font-semibold tracking-[0.08em] text-brand-600 uppercase">
-            {eyebrow}
-          </p>
-        )}
+        {eyebrow && <p className="text-sm font-semibold text-brand-600">{eyebrow}</p>}
         <h1 className="mt-1 text-3xl font-bold text-ink-900 sm:text-4xl">{title}</h1>
         {subtitle && <p className="mt-2 max-w-2xl text-ink-600">{subtitle}</p>}
       </div>

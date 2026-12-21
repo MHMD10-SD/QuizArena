@@ -1,12 +1,33 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useLocation,
+  useMatch,
+  useNavigate,
+  useNavigationType,
+} from 'react-router';
 import { authApi } from '../api/endpoints';
 import { useAuth } from '../hooks/useAuth';
 import { useI18n } from '../hooks/useI18n';
 import { ColdStartBanner } from './ColdStartBanner';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
+const NAV = {
+  admin: [{ to: '/admin', label: 'nav.users' }],
+  teacher: [{ to: '/teacher', label: 'nav.myQuizzes' }],
+  student: [
+    { to: '/student', label: 'nav.availableQuizzes' },
+    { to: '/student/attempts', label: 'nav.myResults' },
+  ],
+};
+
+const OUTLINE_BUTTON =
+  'inline-flex min-h-10 items-center rounded-[10px] border border-white/25 px-3.5 text-sm font-semibold transition-colors hover:bg-white/10';
+
 function navClass({ isActive }) {
-  return `rounded-[10px] px-3.5 py-2 text-sm transition ${
+  return `rounded-[10px] px-3.5 py-2.5 text-sm transition-colors md:py-2 ${
     isActive
       ? 'bg-white/12 font-semibold text-white'
       : 'font-medium text-ink-300 hover:bg-white/8 hover:text-white'
@@ -38,11 +59,135 @@ export function LogoMark({ className = 'h-[30px] w-[30px]' }) {
   );
 }
 
+function Avatar({ name }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-gold-400 text-[13px] font-bold text-ink-900"
+    >
+      {initials(name)}
+    </span>
+  );
+}
+
+function NavLinks({ user }) {
+  const { t } = useI18n();
+  if (user.must_change_password) return null; // only the profile is reachable
+  return NAV[user.role].map(({ to, label }) => (
+    <NavLink key={to} to={to} end className={navClass}>
+      {t(label)}
+    </NavLink>
+  ));
+}
+
+function ProfileLink({ user }) {
+  const { t } = useI18n();
+  return (
+    <Link
+      to="/profile"
+      aria-label={t('nav.profile')}
+      title={t('nav.profile')}
+      className="flex items-center gap-2.5 rounded-[12px] py-1 pr-2 pl-1 text-sm transition-colors hover:bg-white/10"
+    >
+      <Avatar name={user.full_name} />
+      <span className="leading-tight">
+        <strong className="block font-semibold">{user.full_name}</strong>
+        <span className="text-xs text-ink-300">{t(`roles.${user.role}`)}</span>
+      </span>
+    </Link>
+  );
+}
+
+/** Logged-in header: everything in the bar on wide screens, behind one button on phones. */
+function UserMenu({ user, onLogout }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <nav aria-label={t('nav.main')} className="hidden gap-1 md:flex">
+        <NavLinks user={user} />
+      </nav>
+      <div className="ml-auto hidden items-center gap-3.5 md:flex">
+        <LanguageSwitcher />
+        <ProfileLink user={user} />
+        <button type="button" onClick={onLogout} className={OUTLINE_BUTTON}>
+          {t('nav.logout')}
+        </button>
+      </div>
+
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="mobile-menu"
+        onClick={() => setOpen((value) => !value)}
+        className="ml-auto flex min-h-11 items-center gap-2.5 rounded-[12px] pr-1 pl-3 text-sm font-semibold hover:bg-white/10 md:hidden"
+      >
+        {t(open ? 'nav.closeMenu' : 'nav.menu')}
+        <Avatar name={user.full_name} />
+      </button>
+      {open && (
+        <div
+          id="mobile-menu"
+          // Any link or button in the panel does its job, then the panel closes.
+          onClick={(event) => {
+            if (event.target.closest('a')) setOpen(false);
+          }}
+          className="basis-full border-t border-white/12 pt-3 pb-1 md:hidden"
+        >
+          <nav aria-label={t('nav.main')} className="flex flex-col gap-1">
+            <NavLinks user={user} />
+          </nav>
+          <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/12 pt-3">
+            <ProfileLink user={user} />
+            <LanguageSwitcher />
+          </div>
+          <button
+            type="button"
+            onClick={onLogout}
+            className={`${OUTLINE_BUTTON} mt-3 w-full justify-center`}
+          >
+            {t('nav.logout')}
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function VisitorMenu() {
+  const { t } = useI18n();
+  return (
+    <div className="ml-auto flex items-center gap-2 sm:gap-3">
+      <LanguageSwitcher />
+      <Link to="/login" className={OUTLINE_BUTTON}>
+        {t('login.submit')}
+      </Link>
+      <Link
+        to="/register"
+        className="hidden min-h-10 items-center rounded-[10px] bg-white px-3.5 text-sm font-semibold text-ink-900 transition-colors hover:bg-brand-100 sm:inline-flex"
+      >
+        {t('login.createAccount')}
+      </Link>
+    </div>
+  );
+}
+
 export function Layout() {
   const { user, logout } = useAuth();
   const { t } = useI18n();
   const navigate = useNavigate();
-  const role = user?.role;
+  const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+  // During a quiz the menu gives way to a single exit (which asks first, see TakeQuizPage).
+  const inQuiz = Boolean(useMatch('/attempts/:attemptId')) && Boolean(user);
+  // The visitors' home page lays out its own full-width sections.
+  const fullWidth = pathname === '/' && !user;
+
+  // A new page starts at the top; Back / Forward keep the browser's position.
+  useEffect(() => {
+    if (navigationType !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
 
   function handleLogout() {
     authApi.logout().catch(() => {}); // the request carries the token before it is cleared
@@ -51,80 +196,49 @@ export function Layout() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <ColdStartBanner />
       <header className="bg-ink-900 text-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-7 gap-y-3 px-4 py-3.5 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-7 gap-y-2 px-4 py-3 sm:px-8 sm:py-3.5">
           <Link
             to="/"
             className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight"
           >
             <LogoMark />
-            QuizArena
+            <span className={inQuiz ? 'max-sm:sr-only' : 'max-[350px]:sr-only'}>QuizArena</span>
           </Link>
-          {user && (
-            <nav aria-label={t('nav.main')} className="flex flex-wrap gap-1">
-              {role === 'admin' && (
-                <NavLink to="/admin" end className={navClass}>
-                  {t('nav.users')}
-                </NavLink>
-              )}
-              {role === 'teacher' && (
-                <NavLink to="/teacher" end className={navClass}>
-                  {t('nav.myQuizzes')}
-                </NavLink>
-              )}
-              {role === 'student' && (
-                <>
-                  <NavLink to="/student" end className={navClass}>
-                    {t('nav.availableQuizzes')}
-                  </NavLink>
-                  <NavLink to="/student/attempts" className={navClass}>
-                    {t('nav.myResults')}
-                  </NavLink>
-                </>
-              )}
-            </nav>
-          )}
-          <div className="ml-auto flex flex-wrap items-center gap-3.5 text-sm">
-            <LanguageSwitcher />
-            {user && (
-              <Link
-                to="/profile"
-                aria-label={t('nav.profile')}
-                title={t('nav.profile')}
-                className="flex items-center gap-2.5 rounded-[12px] py-1 pr-2 pl-1 transition hover:bg-white/10"
-              >
-                <span
-                  aria-hidden="true"
-                  className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-gold-400 text-[13px] font-bold text-ink-900"
-                >
-                  {initials(user.full_name)}
-                </span>
-                <span className="hidden leading-tight sm:block">
-                  <strong className="block font-semibold">{user.full_name}</strong>
-                  <span className="text-xs text-ink-300">{t(`roles.${role}`)}</span>
-                </span>
+          {!user && <VisitorMenu />}
+          {user && !inQuiz && <UserMenu user={user} onLogout={handleLogout} />}
+          {inQuiz && (
+            <div className="ml-auto flex items-center gap-3">
+              <LanguageSwitcher />
+              <Link to="/student" className={OUTLINE_BUTTON}>
+                {t('take.exit')}
               </Link>
-            )}
-            {user && (
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="min-h-10 rounded-[10px] border border-white/25 px-3.5 font-semibold transition hover:bg-white/10"
-              >
-                {t('nav.logout')}
-              </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8 sm:py-10">
-        <Outlet />
-      </main>
-      <footer className="border-t border-ink-200 py-5 text-center text-xs text-ink-500">
-        {t('nav.footer')}
-      </footer>
+      {fullWidth ? (
+        <main className="flex-1">
+          <Outlet />
+        </main>
+      ) : (
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8 sm:py-10">
+          <Outlet />
+        </main>
+      )}
+      {!inQuiz && (
+        <footer
+          className={`py-6 text-center text-sm ${
+            fullWidth
+              ? 'border-t border-white/12 bg-ink-900 text-ink-300'
+              : 'border-t border-ink-200 text-ink-500'
+          }`}
+        >
+          {t('nav.footer')}
+        </footer>
+      )}
     </div>
   );
 }

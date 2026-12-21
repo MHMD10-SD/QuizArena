@@ -13,6 +13,7 @@ Chaque point renvoie au code concerné.
 | Anti force brute (réseau) | 20 échecs en 15 min depuis une même adresse IP, quel que soit l'email | idem |
 | Limite d'inscriptions | 10 comptes par heure et par adresse IP | `auth_service.register` |
 | Jetons JWT | HS256, signés avec `JWT_SECRET_KEY` (≥ 32 caractères, jamais dans le code), expiration 60 min ; champs `sub`, `exp` et `ver` obligatoires | `app/core/security.py` |
+| Mot de passe oublié | `POST /api/admin/users/{id}/password-reset` (administrateur) : mot de passe temporaire aléatoire (générateur cryptographique, ≈ 59 bits), renvoyé une seule fois et stocké haché ; ferme les sessions, lève le blocage de connexion, journalisé (`password_reset`). Tant qu'il n'est pas remplacé, l'API refuse tout sauf le profil (`403 password_change_required`). Impossible pour soi-même ou pour un autre administrateur | `admin_service.reset_password`, `app/api/deps.py` |
 | Changement de mot de passe | `POST /api/auth/me/password` exige le mot de passe actuel (un jeton volé ne suffit pas), applique la même politique qu'à l'inscription, compte les erreurs comme des échecs de connexion (même blocage 429), déconnecte les autres sessions (`token_version`) et est journalisé (`password_changed`) | `auth_service.change_password` |
 | Profil | `PATCH /api/auth/me` ne modifie que le nom (`extra="forbid"` : impossible de changer son rôle ou son email) | `app/schemas/auth.py` |
 | Déconnexion réelle | `POST /api/auth/logout` incrémente `users.token_version` : tous les jetons émis avant (vol, autre appareil) sont refusés (`401 token_revoked`) | `app/api/deps.py`, `auth_service.logout` |
@@ -31,8 +32,11 @@ fournit la vraie adresse du client.
 - Un administrateur ne peut ni modifier son propre rôle ni celui d'un autre administrateur.
 - Propriété vérifiée côté serveur : un enseignant ne voit et ne modifie que ses quiz ; un étudiant ne
   voit que ses tentatives et sa discussion avec l'assistant IA ; les brouillons sont invisibles (404).
-- Anti-triche : aucune bonne réponse n'est envoyée pendant une tentative ; le temps est contrôlé par
-  le serveur ; l'assistant IA n'est accessible qu'après la soumission.
+- Anti-triche : aucune bonne réponse n'est envoyée pendant une tentative, **ni après, tant que l'étudiant
+  peut encore refaire le quiz** (`app/domain/correction.py`) : sinon une première tentative vide donnerait le
+  corrigé pour la suivante. L'assistant IA, qui connaît la correction, suit la même règle
+  (`409 correction_locked`). Le temps est contrôlé par le serveur.
+- Le code affiché dans les questions est rendu comme du texte par React : aucun HTML n'est interprété.
 
 ## 3. Journal d'audit
 

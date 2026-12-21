@@ -105,7 +105,7 @@ function NameForm({ user }) {
 const EMPTY_PASSWORDS = { current: '', next: '', confirm: '' };
 
 function PasswordForm() {
-  const { changePassword } = useAuth();
+  const { user, changePassword } = useAuth();
   const { t } = useI18n();
   const [form, setForm] = useState(EMPTY_PASSWORDS);
   const [errors, setErrors] = useState({}); // i18n keys
@@ -159,7 +159,9 @@ function PasswordForm() {
         <ErrorAlert error={submitError} title={t('profile.passwordFailed')} />
         {changed && <Alert variant="success">{t('profile.passwordChanged')}</Alert>}
         <Field
-          label={t('profile.currentPassword')}
+          label={t(
+            user.must_change_password ? 'profile.temporaryPassword' : 'profile.currentPassword',
+          )}
           htmlFor="current_password"
           error={error('current')}
         >
@@ -221,12 +223,19 @@ export function ProfilePage() {
         title={t('profile.title')}
         subtitle={t('profile.subtitle')}
       />
+      {user.must_change_password && (
+        <div className="mb-6">
+          <Alert variant="warning" title={t('profile.mustChangeTitle')}>
+            {t('profile.mustChangeBody')}
+          </Alert>
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
         <div>
           <AccountCard user={user} />
         </div>
         <div className="space-y-6">
-          <NameForm user={user} />
+          {!user.must_change_password && <NameForm user={user} />}
           <PasswordForm />
         </div>
       </div>

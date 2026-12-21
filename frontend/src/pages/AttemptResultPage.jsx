@@ -1,5 +1,6 @@
 import { Link, useLocation, useParams } from 'react-router';
 import { attemptApi, quizApi } from '../api/endpoints';
+import { RichText } from '../components/RichText';
 import { TutorChat } from '../components/TutorChat';
 import { Alert, Badge, ErrorAlert, LoadingBlock, StatCard } from '../components/ui';
 import { useApiData } from '../hooks/useApiData';
@@ -12,7 +13,7 @@ import {
   formatPercent,
   formatPoints,
 } from '../utils/format';
-import { DIFFICULTY_COLORS } from '../utils/styles';
+import { DIFFICULTY_COLORS, buttonClass } from '../utils/styles';
 
 const LETTERS = 'ABCDEF';
 const RING = 2 * Math.PI * 62;
@@ -52,6 +53,23 @@ function ScoreRing({ ratio, label }) {
         {formatPercent(ratio)}
       </text>
     </svg>
+  );
+}
+
+/** Shown instead of the review while the student can still retry (the API sends no answers). */
+function LockedReview({ result }) {
+  const { t } = useI18n();
+  const left = result.attempts_left ?? 0;
+  return (
+    <div className="rounded-[20px] border border-gold-200 bg-gold-50 p-6">
+      <h3 className="text-lg font-bold text-gold-900">{t('result.lockedTitle')}</h3>
+      <p className="mt-2 text-[15px] leading-relaxed text-[#5A3A10]">
+        {left > 0 ? t('result.lockedBody', { count: left }) : t('result.lockedRunning')}
+      </p>
+      <Link to={`/quizzes/${result.quiz_id}/start`} className={`mt-5 ${buttonClass('primary')}`}>
+        {left > 0 ? t('result.tryAgain') : t('result.resume')}
+      </Link>
+    </div>
   );
 }
 
@@ -137,7 +155,7 @@ export function AttemptResultPage() {
   return (
     <>
       {/* Scoreboard band */}
-      <section className="-mx-4 -mt-8 bg-ink-900 px-4 pt-7 pb-10 text-white sm:-mx-8 sm:-mt-10 sm:px-8">
+      <section className="band -mt-[33px] bg-ink-900 pt-7 pb-10 text-white sm:-mt-[41px]">
         <Link to={backLink.to} className="text-sm font-semibold text-ink-300 hover:text-white">
           {backLink.label}
         </Link>
@@ -147,7 +165,7 @@ export function AttemptResultPage() {
             label={t('result.scoreAria', { percent: formatPercent(ratio) })}
           />
           <div className="min-w-0 flex-[1_1_300px]">
-            <p className="text-[13px] font-bold tracking-[0.08em] text-gold-400 uppercase">
+            <p className="text-[13px] font-bold text-gold-400">
               {t(`status.${result.status}`)} · {formatDate(result.started_at)}
             </p>
             <h1 className="mt-2 text-3xl leading-tight font-bold sm:text-[40px]">
@@ -214,6 +232,7 @@ export function AttemptResultPage() {
           <h2 id="review-title" className="text-[22px] font-bold">
             {t('result.details')}
           </h2>
+          {!result.correction_available && <LockedReview result={result} />}
           {result.items.map((item) => {
             const { color, label } = outcome(item);
             return (
@@ -222,7 +241,7 @@ export function AttemptResultPage() {
                 className="rounded-[20px] border border-ink-200 bg-white p-6"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[13px] font-bold tracking-wide text-ink-500 uppercase">
+                  <p className="text-[13px] font-bold text-ink-500">
                     {t('result.question', { n: item.position })} ·{' '}
                     {t(`difficulty.${item.difficulty}`)}
                   </p>
@@ -230,7 +249,7 @@ export function AttemptResultPage() {
                     {label} · {formatPoints(item.points_awarded)}
                   </Badge>
                 </div>
-                <p className="mt-2.5 text-lg font-semibold whitespace-pre-line">{item.text}</p>
+                <RichText text={item.text} className="mt-2.5 text-lg font-semibold" />
                 <ul className="mt-3.5 flex flex-col gap-2">
                   {item.choices.map((choice, index) => {
                     let style = 'border border-ink-200 text-ink-700';
@@ -242,7 +261,7 @@ export function AttemptResultPage() {
                         className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm ${style}`}
                       >
                         <strong className="font-display">{LETTERS[index]}</strong>
-                        <span className="flex-1">{choice.text}</span>
+                        <RichText text={choice.text} className="flex-1" />
                         {choice.selected && (
                           <span
                             className={`text-xs font-bold ${choice.is_correct ? 'text-[#0B6B49]' : 'text-[#A01B2C]'}`}
@@ -260,9 +279,9 @@ export function AttemptResultPage() {
                   })}
                 </ul>
                 {item.explanation && (
-                  <p className="mt-3.5 rounded-xl bg-brand-50 px-3.5 py-3 text-sm leading-relaxed text-ink-800">
-                    {item.explanation}
-                  </p>
+                  <div className="mt-3.5 rounded-xl bg-brand-50 px-3.5 py-3 text-sm leading-relaxed text-ink-800">
+                    <RichText text={item.explanation} />
+                  </div>
                 )}
               </article>
             );
@@ -270,7 +289,7 @@ export function AttemptResultPage() {
         </section>
 
         <aside className="flex min-w-0 flex-[1_1_380px] flex-col gap-5">
-          {isStudent && <TutorChat attemptId={result.attempt_id} />}
+          {isStudent && result.correction_available && <TutorChat attemptId={result.attempt_id} />}
           <MiniLeaderboard board={board} title={t('common.leaderboard')} />
           <Link
             to={`/quizzes/${result.quiz_id}/leaderboard`}

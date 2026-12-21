@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useBlocker, useNavigate, useParams } from 'react-router';
 import { attemptApi } from '../../api/endpoints';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { RichText } from '../../components/RichText';
 import { Alert, Badge, Button, ErrorAlert, LoadingBlock } from '../../components/ui';
 import { useApiData } from '../../hooks/useApiData';
 import { useI18n } from '../../hooks/useI18n';
 import { formatClock, formatNumber } from '../../utils/format';
+import { plainText } from '../../utils/richText';
 import { DIFFICULTY_COLORS } from '../../utils/styles';
 
 const LETTERS = 'ABCDEF';
@@ -102,7 +105,16 @@ function QuizRunner({ session }) {
     return () => clearInterval(timer);
   }, [session.remaining_seconds]);
 
-  // Warn before leaving the page while the attempt is running.
+  // Ask before leaving for another page of the app (links, Back button)...
+  const blocker = useBlocker(
+    useCallback(
+      ({ currentLocation, nextLocation }) =>
+        !finishedRef.current && currentLocation.pathname !== nextLocation.pathname,
+      [],
+    ),
+  );
+
+  // ...and before closing or reloading the tab, while the attempt is running.
   useEffect(() => {
     function onBeforeUnload(event) {
       if (finishedRef.current) return;
@@ -149,6 +161,7 @@ function QuizRunner({ session }) {
   useEffect(() => {
     keyHandlerRef.current = (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey || submitting) return;
+      if (blocker.state === 'blocked') return; // the "leave?" question is open
       const tag = event.target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       const index = LETTERS.indexOf(event.key.toUpperCase());
@@ -165,11 +178,36 @@ function QuizRunner({ session }) {
     return () => window.removeEventListener('keydown', listener);
   }, []);
 
+  const steps = (
+    <>
+      <Button variant="secondary" onClick={() => setCurrent((c) => c - 1)} disabled={current === 0}>
+        {t('take.previous')}
+      </Button>
+      {current < questions.length - 1 ? (
+        <Button onClick={() => setCurrent((c) => c + 1)}>{t('take.next')}</Button>
+      ) : (
+        <Button variant="success" onClick={handleManualSubmit} loading={submitting}>
+          {t('take.finish')}
+        </Button>
+      )}
+    </>
+  );
+
   return (
-    <div className="-mt-8 sm:-mt-10">
+    <div className="-mt-8 pb-16 sm:-mt-10 sm:pb-0">
+      <ConfirmDialog
+        open={blocker.state === 'blocked'}
+        title={t('take.leaveTitle')}
+        confirmLabel={t('take.leaveConfirm')}
+        cancelLabel={t('take.leaveCancel')}
+        onConfirm={() => blocker.proceed?.()}
+        onCancel={() => blocker.reset?.()}
+      >
+        {t('take.leaveBody', { time: formatClock(remaining) })}
+      </ConfirmDialog>
       {/* Sticky status bar */}
-      <div className="sticky top-0 z-10 -mx-4 mb-8 border-b border-ink-200 bg-white/95 px-4 pt-3.5 pb-3 backdrop-blur sm:-mx-8 sm:px-8">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="band sticky! top-0 z-10 mb-5 border-b border-ink-200 bg-white pt-2.5 pb-2.5 sm:mb-8 sm:pt-3.5 sm:pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <div className="min-w-0 flex-[1_1_260px]">
             <p className="truncate font-display text-lg font-bold">{session.quiz_title}</p>
             <p className="text-[13px] text-ink-500">
@@ -189,7 +227,7 @@ function QuizRunner({ session }) {
             aria-live="off"
             aria-label={t('take.timerLabel')}
           >
-            <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+            <svg className="h-8 w-8 sm:h-10 sm:w-10" viewBox="0 0 40 40" aria-hidden="true">
               <circle
                 cx="20"
                 cy="20"
@@ -211,7 +249,7 @@ function QuizRunner({ session }) {
                 transform="rotate(-90 20 20)"
               />
             </svg>
-            <span className="font-display text-[26px] font-bold tracking-wide tabular-nums">
+            <span className="font-display text-[22px] font-bold tracking-wide tabular-nums sm:text-[26px]">
               {formatClock(remaining)}
             </span>
           </div>
@@ -260,7 +298,7 @@ function QuizRunner({ session }) {
           className="min-w-0 flex-[999_1_560px] rounded-3xl border border-ink-200 bg-white p-6 sm:p-9"
         >
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <p className="text-sm font-bold tracking-[0.04em] text-brand-600 uppercase">
+            <p className="text-sm font-bold text-brand-600">
               {t('take.questionOf', { n: current + 1, total: questions.length })}
             </p>
             <div className="flex items-center gap-2.5">
@@ -278,11 +316,8 @@ function QuizRunner({ session }) {
               </Badge>
             </div>
           </div>
-          <h1
-            id="question-title"
-            className="mt-4 text-2xl leading-snug font-bold whitespace-pre-line sm:text-[30px]"
-          >
-            {question.text}
+          <h1 id="question-title" className="mt-4 text-2xl leading-snug font-bold sm:text-[30px]">
+            <RichText text={question.text} />
           </h1>
 
           <div
@@ -298,7 +333,7 @@ function QuizRunner({ session }) {
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  aria-label={`${LETTERS[index]}. ${choice.text}`}
+                  aria-label={`${LETTERS[index]}. ${plainText(choice.text)}`}
                   disabled={submitting}
                   onClick={() => selectChoice(question.question_id, choice.id)}
                   className={`flex min-h-16 w-full items-center gap-4 rounded-2xl border-2 px-4.5 py-3.5 text-left text-[17px] font-medium transition ${
@@ -314,7 +349,7 @@ function QuizRunner({ session }) {
                   >
                     {LETTERS[index]}
                   </span>
-                  <span className="flex-1 text-ink-900">{choice.text}</span>
+                  <RichText text={choice.text} className="flex-1 text-ink-900" />
                 </button>
               );
             })}
@@ -324,21 +359,9 @@ function QuizRunner({ session }) {
             {t('take.keysHint', { last: LETTERS[question.choices.length - 1] })}
           </p>
 
-          <div className="mt-8 flex justify-between gap-3">
-            <Button
-              variant="secondary"
-              onClick={() => setCurrent((c) => c - 1)}
-              disabled={current === 0}
-            >
-              {t('take.previous')}
-            </Button>
-            {current < questions.length - 1 ? (
-              <Button onClick={() => setCurrent((c) => c + 1)}>{t('take.next')}</Button>
-            ) : (
-              <Button variant="success" onClick={handleManualSubmit} loading={submitting}>
-                {t('take.finish')}
-              </Button>
-            )}
+          <div className="mt-8 hidden justify-between gap-3 sm:flex">{steps}</div>
+          <div className="fixed inset-x-0 bottom-0 z-20 flex justify-between gap-3 border-t border-ink-200 bg-white px-4 py-2.5 sm:hidden">
+            {steps}
           </div>
         </section>
 

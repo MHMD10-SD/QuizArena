@@ -54,6 +54,26 @@ h3 {
   @apply font-display tracking-tight;
 }
 
+/* Background that reaches both edges of the screen while the content stays in the page column.
+   (The page clips the few pixels hidden under the scrollbar: see Layout.) */
+@utility band {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: 50%;
+    z-index: -1;
+    width: 100vw;
+    translate: -50%;
+    background: inherit;
+    border: inherit;
+    border-inline: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

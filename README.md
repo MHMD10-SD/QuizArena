@@ -45,6 +45,7 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 
 ### 👩‍🏫 Enseignant
 - 📝 Création, modification, suppression et publication de quiz QCM (la publication vérifie qu'il y a assez de questions)
+- 💻 **Code dans les questions et les réponses** : bouton « Code » avec aperçu ; les retours à la ligne et l'indentation sont conservés, y compris à l'import CSV/JSON
 - ⚖️ Barème configurable (ex. +2 bonne réponse, −0,5 mauvaise réponse), calculé en `Decimal`
 - 🎲 Tirage aléatoire d'un sous-ensemble de questions par niveau de difficulté
 - 📥 Import en masse de fichiers CSV/JSON « sales » avec **rapport d'importation** (ligne, motif du rejet)
@@ -54,16 +55,19 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 
 ### 🎓 Étudiant
 - ▶️ Passage d'un quiz chronométré : enregistrement automatique de chaque réponse, reprise après rafraîchissement, soumission automatique à la fin du temps
-- 📊 Résultat et correction détaillée après soumission
+- 🚪 Pendant un quiz, le menu disparaît et l'application demande confirmation avant de quitter
+- 📊 Score et rang dès la soumission ; correction détaillée **une fois les tentatives épuisées** (ou le quiz fermé)
 - 🤖 **Assistant IA (Claude Haiku 5.5)** : discussion des résultats avec un tuteur qui connaît les réponses et la correction (30 questions max par tentative, clé API côté serveur uniquement ; sans `ANTHROPIC_API_KEY`, l'assistant s'affiche comme désactivé)
 - 🏆 Classement (meilleure tentative par étudiant, départage au temps)
 
 ### 🛡️ Administrateur
 - 👤 Toute inscription crée un compte **étudiant** ; l'administrateur donne ou retire le rôle d'**enseignant** (page « Utilisateurs »)
 - 📜 Journal d'audit : changements de rôle et suppressions de quiz
+- 🔑 Mot de passe oublié : l'administrateur génère un **mot de passe temporaire**, affiché une seule fois, que la personne doit remplacer à sa connexion
 - 🔧 Le premier administrateur se crée en ligne de commande : `python -m scripts.make_admin <email>`
 
 ### 🌐 Pour tous
+- 🏠 **Page d'accueil publique** : présentation de l'application et mini-quiz chronométré jouable sans compte
 - 🔐 Authentification JWT, mots de passe hachés avec bcrypt
 - 👤 **Page « Mon profil »** : modifier son nom d'affichage et son mot de passe (mot de passe actuel exigé ; le changement déconnecte les autres appareils). L'email et le rôle ne sont pas modifiables par l'utilisateur.
 - 🇫🇷 / 🇬🇧 Interface bilingue français / anglais (choix mémorisé) : l'API renvoie pour chaque erreur un `code` stable et des `params`, traduits par le frontend
@@ -76,7 +80,7 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 | # | Règle | Détail |
 |:-:|:--|:--|
 | 1 | ⏱️ **Chronométrage serveur** | Le serveur enregistre `started_at`. Toute soumission après `started_at + durée_max + marge_réseau` (10 s par défaut) est **rejetée** ; la tentative est alors notée sur les réponses déjà enregistrées. |
-| 2 | 🙈 **Pas de corrigé envoyé** | Les champs `is_correct` ne sont jamais renvoyés par l'API pendant la tentative ; les choix sont insérés dans un ordre aléatoire pour que leurs identifiants ne trahissent pas la bonne réponse. |
+| 2 | 🙈 **Pas de corrigé envoyé** | Les champs `is_correct` ne sont jamais renvoyés par l'API pendant la tentative, **ni tant que l'étudiant peut encore refaire le quiz** (score seul) ; les choix sont insérés dans un ordre aléatoire pour que leurs identifiants ne trahissent pas la bonne réponse. |
 | 3 | 🧮 **Score pondéré** | Points par bonne réponse et pénalité par mauvaise réponse, configurables par quiz. Calcul en `Decimal`. |
 | 4 | 🎲 **Tirage par difficulté** | Nombre de questions faciles, moyennes et difficiles à tirer, fixé à la création de la tentative. |
 | 5 | 🔁 **Tentatives limitées** | Une seule tentative par étudiant et par quiz par défaut (l'enseignant peut aller jusqu'à 10) ; une seule tentative en cours à la fois, garantie par un index unique en base. |
@@ -168,8 +172,8 @@ Créés par le script de seeding (`python -m scripts.seed`). Mot de passe pour t
 |:--|:--|:--|
 | 🛡️ Administrateur | `admin@quizarena.app` | page « Utilisateurs » : rôles et journal d'audit |
 | 👩‍🏫 Enseignant | `enseignant@quizarena.app` | 3 quiz (dont 1 brouillon), imports avec rapports de rejets, statistiques |
-| 🎓 Étudiant | `yasmine@quizarena.app` | 1 tentative terminée (1ʳᵉ du classement Python) |
-| 🎓 Étudiant | `karim@quizarena.app` | 2 tentatives terminées |
+| 🎓 Étudiant | `yasmine@quizarena.app` | 1 tentative sur 2 (1ʳᵉ du classement Python) : correction encore masquée |
+| 🎓 Étudiant | `karim@quizarena.app` | 2 tentatives terminées, dont le quiz Réseaux avec sa correction visible |
 | 🎓 Étudiant | `lina@quizarena.app` | aucune tentative : idéal pour démontrer un quiz de bout en bout |
 
 ---
@@ -258,10 +262,11 @@ cd frontend
 npm run format:check
 npm run lint
 npm run i18n:check
+npm test
 npm run build
 ```
 
-- ✅ **162 tests pytest** : 87 tests unitaires sur la logique métier pure (chrono, états, score, tirage, statistiques, import, sécurité…) et 75 tests d'intégration de bout en bout (HTTP → API → base de test). Définir `TEST_DATABASE_URL` pour les lancer sur PostgreSQL.
+- ✅ **190 tests pytest** : 102 tests unitaires sur la logique métier pure (chrono, états, score, tirage, statistiques, import, sécurité…) et 88 tests d'intégration de bout en bout (HTTP → API → base de test). Définir `TEST_DATABASE_URL` pour les lancer sur PostgreSQL.
 - 🌍 `npm run i18n:check` vérifie que le français et l'anglais ont les mêmes clés et paramètres et que chaque code d'erreur du backend est traduit.
 - 🤖 La CI GitHub Actions (`.github/workflows/ci.yml`) exécute à chaque push / PR : black, ruff, pytest (SQLite **et** PostgreSQL), migrations + seed sur PostgreSQL, Prettier, ESLint, vérification i18n et build.
 

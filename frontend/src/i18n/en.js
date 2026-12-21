@@ -19,7 +19,61 @@ export const en = {
     saveFailed: 'Could not save',
     language: 'Language',
   },
+  home: {
+    title: 'Quizzes against the clock.',
+    intro:
+      'Teachers write the questions. The server keeps the time and does the grading. Students see their score and their rank as soon as they finish.',
+    signUp: 'Create a student account',
+    demoLabel: 'Try a short quiz',
+    demoProgress: 'Question {n} of {total}',
+    demoStart: 'Start the clock',
+    demoRule: 'A right answer earns {plus} points, a wrong one costs {minus}. Not sure?',
+    demoSkip: 'Skip it',
+    demoNext: 'Next question',
+    demoFinish: 'See my score',
+    demoReplay: 'Play again',
+    demoDone: 'Your score',
+    demoTime: 'Answered in {seconds} seconds',
+    demoQ1: 'What does this code print?',
+    demoWhy1: 'range(1, 4) gives 1, 2 and 3: it stops before 4.',
+    demoQ2: 'Which port does HTTPS use by default?',
+    demoWhy2: 'HTTPS uses 443. Port 80 is for plain HTTP.',
+    demoQ3: 'Which SQL keyword removes duplicate rows from a result?',
+    demoWhy3: 'SELECT DISTINCT keeps one copy of each row.',
+    runTitle: 'What happens in a ten-minute quiz',
+    runDrawTitle: 'You get your own paper',
+    runDrawBody:
+      'The server draws the questions by difficulty and shuffles them, so your neighbour rarely sees the same one as you.',
+    runSaveTitle: 'Every answer is saved',
+    runSaveBody:
+      'Close the tab or lose your connection: your answers are still there when you come back. The clock has not waited, though.',
+    runEndTitle: 'Time is up for everyone',
+    runEndBody:
+      'The server keeps the official time. What you answered is submitted, and anything later is refused.',
+    runScoreTitle: 'You know where you stand',
+    runScoreBody:
+      'Your score and your rank appear straight away. The correct answers follow once you have no attempts left.',
+    teacherTitle: 'Bring the questions you already have',
+    teacherBody:
+      'Import a CSV or JSON file, even a messy one. Every row is checked, and the ones that cannot be used are listed with the reason, so you know exactly what to fix.',
+    teacherWrite: 'Write questions by hand, with code that keeps its layout',
+    teacherOpentdb: 'Pull ready-made ones from Open Trivia DB',
+    teacherStats: 'See which questions your class gets wrong',
+    importRows: { one: '{count} row', other: '{count} rows' },
+    importOk: '{count} imported',
+    importBad: '{count} rejected',
+    importLine: 'Row {line}',
+    studentTitle: 'Same score? The faster one goes ahead',
+    studentBody:
+      'Each quiz has its own leaderboard. It keeps your best attempt, and time settles the ties. Afterwards, go back over every question with the explanations your teacher wrote.',
+    boardCaption: 'Example: Karim and Lina both scored 8, and Karim was quicker.',
+    endTitle: 'Ready for a real one?',
+    endBody:
+      'Students sign up on their own in a minute. Teaching? Create the same account, then ask an administrator to make you a teacher.',
+  },
   nav: {
+    menu: 'Menu',
+    closeMenu: 'Close',
     profile: 'My profile',
     users: 'Users',
     main: 'Main navigation',
@@ -53,6 +107,7 @@ export const en = {
     sessionExpired: 'Your session has expired, please log in again.',
   },
   login: {
+    forgot: 'Forgot your password? Ask an administrator to reset it.',
     title: 'Log in',
     tagline: 'Timed quizzes, instant grading, leaderboards.',
     email: 'Email',
@@ -152,6 +207,7 @@ export const en = {
     review: 'Review',
   },
   quizStart: {
+    ruleReview: 'The correct answers appear after your last attempt, or when the quiz is closed.',
     back: '← Available quizzes',
     ruleDuration:
       '⏱️ Duration: {duration}. The timer starts when you click “Start” and keeps running even if you close the page.',
@@ -174,6 +230,12 @@ export const en = {
     exhausted: 'No attempts left',
   },
   take: {
+    exit: 'Leave quiz',
+    leaveTitle: 'Leave this quiz?',
+    leaveBody:
+      'The timer keeps running ({time} left). Your answers are saved: you can resume from “Available quizzes” before time runs out.',
+    leaveConfirm: 'Leave anyway',
+    leaveCancel: 'Stay on the quiz',
     keysHint: 'Keys A to {last} also work.',
     navTitle: 'Questions',
     navAnswered: 'Question {n}, answered',
@@ -208,6 +270,15 @@ export const en = {
     confirmSubmit: 'Submit your answers for good?',
   },
   result: {
+    lockedTitle: 'The correct answers are hidden for now',
+    lockedBody: {
+      one: 'You have {count} attempt left. The detailed review and the AI tutor open after your last attempt, or when the teacher closes the quiz.',
+      other:
+        'You have {count} attempts left. The detailed review and the AI tutor open after your last attempt, or when the teacher closes the quiz.',
+    },
+    lockedRunning:
+      'Your last attempt is in progress. The detailed review and the AI tutor open once it is finished.',
+    tryAgain: 'Try again',
     rankOf: '#{rank} of {total}',
     correctAnswerLabel: 'Correct answer',
     loading: 'Grading…',
@@ -286,6 +357,8 @@ export const en = {
     tabImport: 'Import',
   },
   settings: {
+    maxAttemptsHint:
+      'Students see the correct answers after their last attempt, or as soon as you unpublish the quiz.',
     lockedNotice:
       'Students have already taken this quiz: duration, scoring and draw are frozen to keep the leaderboard fair.',
     title: 'Title',
@@ -303,6 +376,9 @@ export const en = {
     available: { one: '{count} available', other: '{count} available' },
   },
   questionForm: {
+    code: 'Code',
+    preview: 'Preview',
+    codeHint: 'Select some text and click Code: line breaks and indentation will be kept.',
     text: 'Question',
     difficulty: 'Difficulty',
     explanation: 'Explanation (optional)',
@@ -408,6 +484,10 @@ export const en = {
     shortage: '{requested} “{difficulty}” question(s) requested but only {available} available',
   },
   errors: {
+    correction_locked: 'The AI tutor opens after your last attempt, or when the quiz is closed.',
+    password_change_required: 'Choose a new password first.',
+    cannot_reset_own_password: 'Change your own password from your profile.',
+    cannot_reset_admin_password: 'An administrator’s password cannot be reset here.',
     invalid_current_password: 'The current password is incorrect.',
     password_unchanged: 'The new password must be different from the current one.',
     password_contains_personal_info: 'The password must not contain your name or email.',
@@ -559,6 +639,10 @@ export const en = {
     adminPlural: 'Admins',
   },
   profile: {
+    mustChangeTitle: 'Choose a new password',
+    mustChangeBody:
+      'You are logged in with a temporary password. Replace it to use the rest of the app.',
+    temporaryPassword: 'Temporary password',
     eyebrow: 'Account',
     title: 'My profile',
     subtitle: 'Your details and the security of your account.',
@@ -580,9 +664,22 @@ export const en = {
     passwordFailed: 'Password not changed',
   },
   admin: {
+    resetPassword: 'Reset password',
+    resetPasswordFor: 'Reset the password of {name}',
+    confirmReset:
+      'Reset the password of {name}? Their current password will stop working and their sessions will be closed.',
+    temporaryTitle: 'Temporary password for {name}',
+    temporaryBody:
+      'Send it privately: it will not be shown again. At their next login they will have to choose a new password.',
+    temporaryDone: 'Done',
+    temporaryPending: 'Temporary password',
+    copy: 'Copy',
+    copied: 'Copied ✓',
+    copyFailed: 'Copying is blocked here: select the password and copy it by hand.',
+    auditPasswordReset: '{actor} reset {target}’s password',
     auditPasswordChanged: '{actor} changed their password',
     activityTitle: 'Recent activity',
-    activitySubtitle: 'Log of sensitive actions: role changes and quiz deletions.',
+    activitySubtitle: 'Log of sensitive actions: roles, passwords and quiz deletions.',
     activityEmpty: 'No actions recorded yet.',
     auditRoleChanged: '{actor} changed {target}’s role: {from} → {to}',
     auditQuizDeleted: {

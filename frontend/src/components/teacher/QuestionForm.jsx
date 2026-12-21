@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useI18n } from '../../hooks/useI18n';
+import { answerKey, hasCode, wrapCode } from '../../utils/richText';
 import { inputClass } from '../../utils/styles';
+import { RichText } from '../RichText';
 import { Button, ErrorAlert, Field } from '../ui';
 
 const LETTERS = 'ABCDEF';
@@ -17,6 +19,11 @@ function emptyChoices() {
   ];
 }
 
+/** A field grows with its content, so a pasted block of code is entirely visible. */
+function rowsFor(text, min) {
+  return Math.min(14, Math.max(min, text.split('\n').length));
+}
+
 /** Returns {field: translation key}. */
 function validate(form) {
   const errors = {};
@@ -26,7 +33,7 @@ function validate(form) {
   const texts = form.choices.map((c) => c.text.trim());
   if (texts.some((value) => !value)) errors.choices = 'validation.choicesEmpty';
   else if (texts.some((value) => value.length > 500)) errors.choices = 'validation.choiceTooLong';
-  else if (new Set(texts.map((value) => value.toLowerCase())).size !== texts.length)
+  else if (new Set(texts.map(answerKey)).size !== texts.length)
     errors.choices = 'validation.choicesDuplicate';
   else if (form.choices.filter((c) => c.is_correct).length !== 1)
     errors.choices = 'validation.oneCorrect';
@@ -47,6 +54,30 @@ export function QuestionForm({ question, onSubmit, onCancel }) {
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
   const [saving, setSaving] = useState(false);
+  // Last text field used, for the "Code" button: { element, multiline, apply(newValue) }.
+  const activeField = useRef(null);
+
+  function track(event, multiline, apply) {
+    activeField.current = { element: event.target, multiline, apply };
+  }
+
+  function markAsCode() {
+    const field = activeField.current;
+    if (!field?.element.isConnected) return;
+    const { element, multiline, apply } = field;
+    const { value, selection } = wrapCode(
+      element.value,
+      element.selectionStart,
+      element.selectionEnd,
+      multiline,
+    );
+    apply(value);
+    // After React has written the new value: select the code, ready to be typed over.
+    requestAnimationFrame(() => {
+      element.focus();
+      element.setSelectionRange(...selection);
+    });
+  }
 
   function setChoice(index, patch) {
     setForm((previous) => ({
@@ -102,12 +133,26 @@ export function QuestionForm({ question, onSubmit, onCancel }) {
       noValidate
     >
       <ErrorAlert error={submitError} title={t('common.saveFailed')} />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <Button variant="secondary" size="sm" onClick={markAsCode}>
+          <span aria-hidden="true" className="font-mono">
+            {'</>'}
+          </span>
+          {t('questionForm.code')}
+        </Button>
+        <p className="min-w-0 flex-[1_1_240px] text-xs text-ink-500">
+          {t('questionForm.codeHint')}
+        </p>
+      </div>
       <Field label={t('questionForm.text')} htmlFor="q-text" error={error('text')}>
         <textarea
           id="q-text"
-          rows={2}
+          rows={rowsFor(form.text, 2)}
           className={inputClass}
           value={form.text}
+          onFocus={(event) =>
+            track(event, true, (text) => setForm((previous) => ({ ...previous, text })))
+          }
           onChange={(e) => setForm({ ...form, text: e.target.value })}
         />
       </Field>
@@ -133,10 +178,16 @@ export function QuestionForm({ question, onSubmit, onCancel }) {
             error={error('explanation')}
             hint={t('questionForm.explanationHint')}
           >
-            <input
+            <textarea
               id="q-explanation"
+              rows={rowsFor(form.explanation, 1)}
               className={inputClass}
               value={form.explanation}
+              onFocus={(event) =>
+                track(event, true, (explanation) =>
+                  setForm((previous) => ({ ...previous, explanation })),
+                )
+              }
               onChange={(e) => setForm({ ...form, explanation: e.target.value })}
             />
           </Field>
@@ -159,9 +210,12 @@ export function QuestionForm({ question, onSubmit, onCancel }) {
                 className="h-4 w-4 accent-emerald-600"
               />
               <span className="w-5 text-sm font-bold text-ink-500">{LETTERS[index]}</span>
-              <input
+              <textarea
+                rows={rowsFor(choice.text, 1)}
                 className={inputClass}
                 value={choice.text}
+                aria-label={t('questionForm.choicePlaceholder', { letter: LETTERS[index] })}
+                onFocus={(event) => track(event, false, (text) => setChoice(index, { text }))}
                 placeholder={t('questionForm.choicePlaceholder', { letter: LETTERS[index] })}
                 onChange={(e) => setChoice(index, { text: e.target.value })}
               />
@@ -186,6 +240,21 @@ export function QuestionForm({ question, onSubmit, onCancel }) {
           </Button>
         )}
       </fieldset>
+
+      {(hasCode(form.text) || form.choices.some((c) => hasCode(c.text))) && (
+        <div className="rounded-xl border border-ink-200 bg-white p-4">
+          <p className="text-xs font-bold text-ink-500">{t('questionForm.preview')}</p>
+          <RichText text={form.text} className="mt-2 font-semibold" />
+          <ul className="mt-2 space-y-1.5 text-sm">
+            {form.choices.map((choice, index) => (
+              <li key={index} className="flex gap-2">
+                <span className="font-bold text-ink-500">{LETTERS[index]}</span>
+                <RichText text={choice.text} className="flex-1" />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={onCancel}>

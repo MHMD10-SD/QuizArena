@@ -25,6 +25,10 @@ double-clic ou deux onglets créent deux tentatives, ou soumettent deux fois.
 - Anti-triche : les schémas Pydantic de la session (`PublicChoice`) **n'ont pas** de champ `is_correct` — le corrigé ne peut
   pas fuiter par erreur. Les choix sont insérés en base dans un ordre aléatoire pour que leurs identifiants (visibles
   pendant le quiz) ne révèlent pas la bonne réponse. Les tirages utilisent `random.SystemRandom`.
+- Corrigé et tentatives multiples : la correction n'est renvoyée que lorsqu'elle ne peut plus servir (aucune tentative
+  restante, ou quiz dépublié, et aucune tentative en cours). La règle est une fonction pure (`domain/correction.py`),
+  appliquée par le service au résultat **et** à l'assistant IA. Conséquence assumée : un étudiant qui n'utilise pas
+  toutes ses tentatives voit la correction à la fermeture du quiz.
 - Équité : dès qu'une tentative existe, la durée, le barème, le tirage et les questions existantes sont **figés** (409).
 - Scores en `Decimal` / `NUMERIC(…, 2)` : pas d'erreur d'arrondi (0,1 + 0,1 + 0,1 = 0,3).
 
@@ -62,7 +66,7 @@ direct depuis le navigateur.
   (`get_final_message`) pour éviter les délais HTTP, effort `low` adapté au dialogue.
 - **Contexte** : le prompt système contient la correction complète de la tentative ; il ne change pas d'un
   message à l'autre (cache de prompt activé). Seuls les 20 derniers messages sont renvoyés au modèle.
-- **Anti-triche** : la discussion n'est possible qu'après la soumission (409 sinon) ; elle ne révèle donc rien
+- **Anti-triche** : la discussion n'est possible qu'une fois la correction visible (409 sinon) ; elle ne révèle donc rien
   que la page de correction n'affiche pas déjà.
 - **Coût et pannes** : 30 questions maximum par tentative (`CHAT_MAX_USER_MESSAGES`) ; timeout 60 s,
   2 réessais ; toute erreur Anthropic devient un 503 avec un code traduit, et rien n'est enregistré.

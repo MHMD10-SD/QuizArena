@@ -163,7 +163,12 @@ export function QuizSettingsForm({ quiz, locked = false, submitLabel, onSubmit, 
             onChange={(e) => update('penalty_wrong', e.target.value)}
           />
         </Field>
-        <Field label={t('settings.maxAttempts')} htmlFor="attempts" error={error('max_attempts')}>
+        <Field
+          label={t('settings.maxAttempts')}
+          htmlFor="attempts"
+          error={error('max_attempts')}
+          hint={Number(form.max_attempts) > 1 ? t('settings.maxAttemptsHint') : undefined}
+        >
           <input
             id="attempts"
             type="number"

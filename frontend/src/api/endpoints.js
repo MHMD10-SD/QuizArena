@@ -58,6 +58,9 @@ export const importApi = {
 };
 
 export const adminApi = {
+  // The temporary password is returned once and never stored in clear.
+  resetPassword: (userId) =>
+    apiRequest(`/api/admin/users/${userId}/password-reset`, { method: 'POST' }),
   users: ({ search, role } = {}) => {
     const params = new URLSearchParams();
     if (search) params.set('search', search);

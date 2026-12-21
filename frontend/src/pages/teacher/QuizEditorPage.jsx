@@ -7,6 +7,7 @@ import { QuizSettingsForm } from '../../components/teacher/QuizSettingsForm';
 import { Badge, Button, Card, ErrorAlert, LoadingBlock, StatCard } from '../../components/ui';
 import { useApiData } from '../../hooks/useApiData';
 import { useI18n } from '../../hooks/useI18n';
+import { plainText } from '../../utils/richText';
 import { buttonClass } from '../../utils/styles';
 import { formatNumber, formatPercent } from '../../utils/format';
 
@@ -121,7 +122,7 @@ export function QuizEditorPage() {
       )}
 
       {stats && stats.total_attempts > 0 && (
-        <div className="mb-7 grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+        <div className="mb-7 grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4">
           <StatCard label={t('editor.statAttempts')} value={stats.total_attempts} />
           <StatCard
             label={t('editor.statAverage')}
@@ -136,7 +137,7 @@ export function QuizEditorPage() {
             <div className="rounded-2xl border border-gold-200 bg-gold-50 p-4">
               <p className="text-xs font-bold text-gold-900">{t('editor.statHardest')}</p>
               <p className="mt-1.5 line-clamp-2 text-sm font-semibold text-[#4A2A00]">
-                {stats.questions[0].text}
+                {plainText(stats.questions[0].text)}
               </p>
               <p className="mt-1 text-xs font-semibold text-gold-900">
                 {t('editor.successRate', { rate: formatPercent(stats.questions[0].success_rate) })}

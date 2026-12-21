@@ -8,6 +8,7 @@ import {
   PageHeader,
   StatCard,
 } from '../../components/ui';
+import { RichText } from '../../components/RichText';
 import { useApiData } from '../../hooks/useApiData';
 import { useI18n } from '../../hooks/useI18n';
 import { formatDate, formatNumber, formatPercent } from '../../utils/format';
@@ -89,7 +90,7 @@ export function QuizStatsPage() {
             {stats.questions.map((q) => (
               <div key={q.question_id} className="rounded-lg border border-ink-200 bg-white p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="min-w-0 flex-1 text-sm font-medium text-ink-900">{q.text}</p>
+                  <RichText text={q.text} className="flex-1 text-sm font-medium text-ink-900" />
                   <Badge color={DIFFICULTY_COLORS[q.difficulty]}>
                     {t(`difficulty.${q.difficulty}`)}
                   </Badge>
@@ -124,7 +125,7 @@ export function QuizStatsPage() {
           <h2 className="mt-8 mb-3 text-lg font-bold text-ink-900">{t('stats.allAttempts')}</h2>
           <div className="overflow-x-auto rounded-[20px] border border-ink-200 bg-white">
             <table className="min-w-full divide-y divide-ink-200 text-sm">
-              <thead className="bg-ink-50 text-left text-xs font-semibold uppercase text-ink-500">
+              <thead className="bg-ink-50 text-left text-xs font-semibold text-ink-500">
                 <tr>
                   <th className="px-4 py-3">{t('stats.colStudent')}</th>
                   <th className="px-4 py-3">{t('stats.colStarted')}</th>

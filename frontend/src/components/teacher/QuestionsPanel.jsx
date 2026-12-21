@@ -4,6 +4,8 @@ import { useApiData } from '../../hooks/useApiData';
 import { useI18n } from '../../hooks/useI18n';
 import { formatPercent } from '../../utils/format';
 import { DIFFICULTY_COLORS } from '../../utils/styles';
+import { plainText } from '../../utils/richText';
+import { RichText } from '../RichText';
 import { Badge, Button, EmptyState, ErrorAlert, LoadingBlock } from '../ui';
 import { QuestionForm } from './QuestionForm';
 
@@ -53,7 +55,10 @@ export function QuestionsPanel({ quiz, onChanged, questionStats }) {
   }
 
   async function handleDelete(question) {
-    if (!window.confirm(t('questions.deleteConfirm', { text: question.text.slice(0, 80) }))) return;
+    if (
+      !window.confirm(t('questions.deleteConfirm', { text: plainText(question.text).slice(0, 80) }))
+    )
+      return;
     setActionError(null);
     try {
       await questionApi.remove(quiz.id, question.id);
@@ -98,10 +103,10 @@ export function QuestionsPanel({ quiz, onChanged, questionStats }) {
           ) : (
             <li key={question.id} className="rounded-[20px] border border-ink-200 bg-white p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <p className="font-semibold text-ink-900">
+                <div className="flex min-w-0 flex-[1_1_280px] font-semibold text-ink-900">
                   <span className="mr-2 text-ink-400">{index + 1}.</span>
-                  {question.text}
-                </p>
+                  <RichText text={question.text} className="flex-1" />
+                </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge color={DIFFICULTY_COLORS[question.difficulty]}>
                     {t(`difficulty.${question.difficulty}`)}
@@ -113,11 +118,12 @@ export function QuestionsPanel({ quiz, onChanged, questionStats }) {
                 {question.choices.map((choice, i) => (
                   <li
                     key={choice.id}
-                    className={
+                    className={`flex min-w-0 gap-1.5 ${
                       choice.is_correct ? 'font-semibold text-emerald-700' : 'text-ink-600'
-                    }
+                    }`}
                   >
-                    {LETTERS[i]}. {choice.text} {choice.is_correct && '✓'}
+                    <span>{LETTERS[i]}.</span> <RichText text={choice.text} />{' '}
+                    {choice.is_correct && '✓'}
                   </li>
                 ))}
               </ul>
@@ -126,7 +132,10 @@ export function QuestionsPanel({ quiz, onChanged, questionStats }) {
                   <SuccessBar rate={statsById.get(question.id).success_rate} />
                 )}
               {question.explanation && (
-                <p className="mt-2 text-xs text-ink-500">💡 {question.explanation}</p>
+                <div className="mt-2 flex gap-1.5 text-xs text-ink-500">
+                  <span aria-hidden="true">💡</span>
+                  <RichText text={question.explanation} className="flex-1" />
+                </div>
               )}
               <div className="mt-3 flex gap-2">
                 <Button

@@ -125,6 +125,8 @@ jobs:
         run: npm run lint
       - name: Translations (FR / EN) complete and consistent
         run: npm run i18n:check
+      - name: Unit tests
+        run: npm test
       - name: Build
         run: npm run build
         env:

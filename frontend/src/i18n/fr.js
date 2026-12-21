@@ -19,7 +19,61 @@ export const fr = {
     saveFailed: 'Enregistrement impossible',
     language: 'Langue',
   },
+  home: {
+    title: 'Des quiz contre la montre.',
+    intro:
+      'Les enseignants écrivent les questions. Le serveur tient le chrono et corrige. Les étudiants voient leur score et leur rang dès qu’ils ont fini.',
+    signUp: 'Créer un compte étudiant',
+    demoLabel: 'Essayer un petit quiz',
+    demoProgress: 'Question {n} sur {total}',
+    demoStart: 'Lancer le chrono',
+    demoRule: 'Une bonne réponse rapporte {plus} points, une mauvaise en coûte {minus}. Un doute ?',
+    demoSkip: 'Passer',
+    demoNext: 'Question suivante',
+    demoFinish: 'Voir mon score',
+    demoReplay: 'Rejouer',
+    demoDone: 'Votre score',
+    demoTime: 'Répondu en {seconds} secondes',
+    demoQ1: 'Qu’affiche ce code ?',
+    demoWhy1: 'range(1, 4) donne 1, 2 et 3 : il s’arrête avant 4.',
+    demoQ2: 'Quel port HTTPS utilise-t-il par défaut ?',
+    demoWhy2: 'HTTPS utilise le port 443. Le 80 sert au HTTP non chiffré.',
+    demoQ3: 'Quel mot-clé SQL supprime les lignes en double d’un résultat ?',
+    demoWhy3: 'SELECT DISTINCT garde un seul exemplaire de chaque ligne.',
+    runTitle: 'Ce qui se passe pendant un quiz de dix minutes',
+    runDrawTitle: 'Vous recevez votre propre sujet',
+    runDrawBody:
+      'Le serveur tire les questions par difficulté et les mélange : votre voisin voit rarement la même que vous.',
+    runSaveTitle: 'Chaque réponse est enregistrée',
+    runSaveBody:
+      'Onglet fermé, connexion perdue : vos réponses sont toujours là à votre retour. Le chrono, lui, n’a pas attendu.',
+    runEndTitle: 'C’est fini pour tout le monde',
+    runEndBody:
+      'Le serveur tient l’heure officielle. Vos réponses sont envoyées, et tout ce qui arrive ensuite est refusé.',
+    runScoreTitle: 'Vous savez où vous en êtes',
+    runScoreBody:
+      'Votre score et votre rang s’affichent tout de suite. Les bonnes réponses suivent, une fois vos tentatives épuisées.',
+    teacherTitle: 'Venez avec les questions que vous avez déjà',
+    teacherBody:
+      'Importez un fichier CSV ou JSON, même mal rangé. Chaque ligne est vérifiée, et celles qui sont inutilisables sont listées avec la raison : vous savez exactement quoi corriger.',
+    teacherWrite: 'Écrire des questions à la main, avec du code qui garde sa mise en forme',
+    teacherOpentdb: 'En récupérer de toutes prêtes sur Open Trivia DB',
+    teacherStats: 'Voir sur quelles questions votre classe se trompe',
+    importRows: { one: '{count} ligne', other: '{count} lignes' },
+    importOk: '{count} importées',
+    importBad: '{count} rejetées',
+    importLine: 'Ligne {line}',
+    studentTitle: 'À score égal, le plus rapide passe devant',
+    studentBody:
+      'Chaque quiz a son classement. Il garde votre meilleure tentative, et le temps départage les ex æquo. Ensuite, reprenez chaque question avec les explications de votre enseignant.',
+    boardCaption: 'Exemple : Karim et Lina ont tous les deux 8, et Karim a été plus rapide.',
+    endTitle: 'Prêt pour un vrai quiz ?',
+    endBody:
+      'Les étudiants s’inscrivent seuls, en une minute. Vous enseignez ? Créez le même compte, puis demandez à un administrateur de vous passer enseignant.',
+  },
   nav: {
+    menu: 'Menu',
+    closeMenu: 'Fermer',
     profile: 'Mon profil',
     users: 'Utilisateurs',
     main: 'Navigation principale',
@@ -53,6 +107,7 @@ export const fr = {
     sessionExpired: 'Votre session a expiré, reconnectez-vous.',
   },
   login: {
+    forgot: 'Mot de passe oublié ? Demandez à un administrateur de le réinitialiser.',
     title: 'Connexion',
     tagline: 'Quiz chronométrés, correction instantanée, classements.',
     email: 'Email',
@@ -152,6 +207,8 @@ export const fr = {
     review: 'Correction',
   },
   quizStart: {
+    ruleReview:
+      'Les bonnes réponses s’affichent après votre dernière tentative, ou quand le quiz est fermé.',
     back: '← Quiz disponibles',
     ruleDuration:
       '⏱️ Durée : {duration}. Le chrono démarre dès que vous cliquez sur « Démarrer » et continue même si vous fermez la page.',
@@ -174,6 +231,12 @@ export const fr = {
     exhausted: 'Tentatives épuisées',
   },
   take: {
+    exit: 'Quitter le quiz',
+    leaveTitle: 'Quitter le quiz en cours ?',
+    leaveBody:
+      'Le chrono continue de tourner (il reste {time}). Vos réponses sont enregistrées : vous pourrez reprendre depuis « Quiz disponibles » avant la fin du temps.',
+    leaveConfirm: 'Quitter quand même',
+    leaveCancel: 'Rester sur le quiz',
     keysHint: 'Touches A à {last} pour répondre au clavier.',
     navTitle: 'Questions',
     navAnswered: 'Question {n}, répondue',
@@ -207,6 +270,15 @@ export const fr = {
     confirmSubmit: 'Soumettre définitivement vos réponses ?',
   },
   result: {
+    lockedTitle: 'Les bonnes réponses sont masquées pour l’instant',
+    lockedBody: {
+      one: 'Il vous reste {count} tentative. La correction détaillée et l’assistant IA s’ouvriront après votre dernière tentative, ou quand l’enseignant fermera le quiz.',
+      other:
+        'Il vous reste {count} tentatives. La correction détaillée et l’assistant IA s’ouvriront après votre dernière tentative, ou quand l’enseignant fermera le quiz.',
+    },
+    lockedRunning:
+      'Votre dernière tentative est en cours. La correction détaillée et l’assistant IA s’ouvriront quand elle sera terminée.',
+    tryAgain: 'Nouvelle tentative',
     rankOf: '#{rank} sur {total}',
     correctAnswerLabel: 'Bonne réponse',
     loading: 'Correction en cours…',
@@ -285,6 +357,8 @@ export const fr = {
     tabImport: 'Importer',
   },
   settings: {
+    maxAttemptsHint:
+      'Les étudiants voient les bonnes réponses après leur dernière tentative, ou dès que vous dépubliez le quiz.',
     lockedNotice:
       'Des étudiants ont déjà passé ce quiz : la durée, le barème et le tirage sont figés pour garder un classement équitable.',
     title: 'Titre',
@@ -302,6 +376,10 @@ export const fr = {
     available: { one: '{count} disponible', other: '{count} disponibles' },
   },
   questionForm: {
+    code: 'Code',
+    preview: 'Aperçu',
+    codeHint:
+      'Sélectionnez du texte puis cliquez sur Code : les retours à la ligne et l’indentation seront conservés.',
     text: 'Énoncé',
     difficulty: 'Difficulté',
     explanation: 'Explication (optionnelle)',
@@ -413,6 +491,12 @@ export const fr = {
       '{requested} question(s) « {difficulty} » demandée(s) mais seulement {available} disponible(s)',
   },
   errors: {
+    correction_locked:
+      'L’assistant IA s’ouvre après votre dernière tentative, ou quand le quiz est fermé.',
+    password_change_required: 'Choisissez d’abord un nouveau mot de passe.',
+    cannot_reset_own_password: 'Changez votre propre mot de passe depuis votre profil.',
+    cannot_reset_admin_password:
+      'Le mot de passe d’un administrateur ne peut pas être réinitialisé ici.',
     invalid_current_password: 'Le mot de passe actuel est incorrect.',
     password_unchanged: "Le nouveau mot de passe doit être différent de l'actuel.",
     password_contains_personal_info:
@@ -570,6 +654,10 @@ export const fr = {
     adminPlural: 'Administrateurs',
   },
   profile: {
+    mustChangeTitle: 'Choisissez un nouveau mot de passe',
+    mustChangeBody:
+      'Vous êtes connecté avec un mot de passe temporaire. Remplacez-le pour accéder au reste de l’application.',
+    temporaryPassword: 'Mot de passe temporaire',
     eyebrow: 'Compte',
     title: 'Mon profil',
     subtitle: 'Vos informations et la sécurité de votre compte.',
@@ -591,10 +679,23 @@ export const fr = {
     passwordFailed: 'Mot de passe non modifié',
   },
   admin: {
+    resetPassword: 'Réinitialiser le mot de passe',
+    resetPasswordFor: 'Réinitialiser le mot de passe de {name}',
+    confirmReset:
+      'Réinitialiser le mot de passe de {name} ? Son mot de passe actuel cessera de fonctionner et ses sessions seront fermées.',
+    temporaryTitle: 'Mot de passe temporaire de {name}',
+    temporaryBody:
+      'Transmettez-le de façon privée : il ne sera plus affiché. À sa prochaine connexion, la personne devra choisir un nouveau mot de passe.',
+    temporaryDone: 'C’est noté',
+    temporaryPending: 'Mot de passe temporaire',
+    copy: 'Copier',
+    copied: 'Copié ✓',
+    copyFailed: 'Copie impossible ici : sélectionnez le mot de passe et copiez-le à la main.',
+    auditPasswordReset: '{actor} a réinitialisé le mot de passe de {target}',
     auditPasswordChanged: '{actor} a changé son mot de passe',
     activityTitle: 'Activité récente',
     activitySubtitle:
-      'Journal des actions sensibles : changements de rôle et suppressions de quiz.',
+      'Journal des actions sensibles : rôles, mots de passe et suppressions de quiz.',
     activityEmpty: 'Aucune action enregistrée pour l’instant.',
     auditRoleChanged: '{actor} a changé le rôle de {target} : {from} → {to}',
     auditQuizDeleted: {

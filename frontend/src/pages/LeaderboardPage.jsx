@@ -45,7 +45,7 @@ export function LeaderboardPage() {
       {board && board.entries.length > 0 && (
         <div className="overflow-x-auto rounded-[20px] border border-ink-200 bg-white">
           <table className="min-w-full divide-y divide-ink-200 text-sm">
-            <thead className="bg-ink-50 text-left text-xs font-semibold uppercase text-ink-500">
+            <thead className="bg-ink-50 text-left text-xs font-semibold text-ink-500">
               <tr>
                 <th className="px-4 py-3">{t('leaderboard.colRank')}</th>
                 <th className="px-4 py-3">{t('leaderboard.colStudent')}</th>

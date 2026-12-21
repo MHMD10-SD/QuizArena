@@ -4,6 +4,7 @@ import { RequireAuth } from './components/RequireAuth';
 import { useAuth } from './hooks/useAuth';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 import { AttemptResultPage } from './pages/AttemptResultPage';
+import { HomePage } from './pages/HomePage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -18,16 +19,17 @@ import { QuizStatsPage } from './pages/teacher/QuizStatsPage';
 import { TeacherDashboard } from './pages/teacher/TeacherDashboard';
 import { homePathFor } from './utils/routes';
 
-function HomeRedirect() {
+/** "/": the public home page for visitors, their own dashboard for logged-in users. */
+function Home() {
   const { user } = useAuth();
-  return <Navigate to={homePathFor(user)} replace />;
+  return user ? <Navigate to={homePathFor(user)} replace /> : <HomePage />;
 }
 
 export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<HomeRedirect />} />
+        <Route index element={<Home />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
 

@@ -40,7 +40,11 @@ function QuizCard({ quiz, runningAttempt }) {
     : quiz.questions_by_difficulty;
 
   return (
-    <article className="flex flex-col gap-4 rounded-[20px] border border-ink-200 bg-white p-6">
+    <article
+      className={`flex flex-col gap-4 rounded-[20px] bg-white p-5 sm:p-6 ${
+        runningAttempt ? 'ring-3 ring-gold-400' : 'border border-ink-200'
+      }`}
+    >
       <div className="flex min-h-7 items-center justify-between gap-2">
         <span className="text-xs text-ink-500">{t('common.by', { name: quiz.owner_name })}</span>
         {runningAttempt && <Badge color="amber">{t('studentDashboard.inProgress')}</Badge>}
@@ -66,9 +70,7 @@ function QuizCard({ quiz, runningAttempt }) {
           ],
         ].map(([label, value]) => (
           <div key={label} className="min-w-0">
-            <dt className="text-[11px] font-semibold tracking-[0.06em] text-ink-500 uppercase">
-              {t(label)}
-            </dt>
+            <dt className="text-[11px] font-semibold text-ink-500">{t(label)}</dt>
             <dd className="mt-1 font-display text-lg font-bold">{value}</dd>
           </div>
         ))}
@@ -118,10 +120,13 @@ export function StudentDashboard() {
   const best = finished.reduce((top, a) => (top === null || ratio(a) > ratio(top) ? a : top), null);
   const open = quizzes.filter((q) => running.has(q.id) || q.attempts_used < q.max_attempts);
   const firstName = user.full_name.split(/\s+/)[0];
+  // What can be done now comes first: running quiz, then open ones, then finished ones.
+  const order = (quiz) => (running.has(quiz.id) ? 0 : open.includes(quiz) ? 1 : 2);
+  const sorted = [...quizzes].sort((a, b) => order(a) - order(b));
 
   return (
     <>
-      <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 sm:mb-10">
         <div className="min-w-0 flex-[1_1_420px]">
           <PageHeader
             eyebrow={t('studentDashboard.welcome', { name: firstName })}
@@ -129,7 +134,7 @@ export function StudentDashboard() {
             subtitle={t('studentDashboard.subtitle')}
           />
         </div>
-        <div className="mb-8 grid max-w-md flex-[1_1_340px] grid-cols-3 gap-3">
+        <div className="grid max-w-md flex-[1_1_340px] grid-cols-3 gap-2.5 sm:mb-8 sm:gap-3">
           <StatCard label={t('studentDashboard.statOpen')} value={data ? open.length : '—'} />
           <StatCard
             label={t('studentDashboard.statBest')}
@@ -159,7 +164,7 @@ export function StudentDashboard() {
           )}
           {data && quizzes.length > 0 && (
             <div className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(300px,1fr))]">
-              {quizzes.map((quiz) => (
+              {sorted.map((quiz) => (
                 <QuizCard key={quiz.id} quiz={quiz} runningAttempt={running.get(quiz.id)} />
               ))}
             </div>
@@ -180,27 +185,22 @@ export function StudentDashboard() {
           ) : (
             <ul className="mt-4 flex flex-col gap-1.5">
               {finished.slice(0, 4).map((attempt) => (
-                <li
-                  key={attempt.attempt_id}
-                  className="flex items-center gap-3 rounded-xl bg-ink-50 p-3"
-                >
-                  <span
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-display text-sm font-bold ${percentTone(ratio(attempt))}`}
-                  >
-                    {formatPercent(ratio(attempt))}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <strong className="line-clamp-2 block text-sm">{attempt.quiz_title}</strong>
-                    <span className="text-xs text-ink-500">
-                      {formatNumber(attempt.score)} / {formatNumber(attempt.max_score)} ·{' '}
-                      {formatDate(attempt.started_at)}
-                    </span>
-                  </span>
+                <li key={attempt.attempt_id}>
                   <Link
                     to={`/attempts/${attempt.attempt_id}/result`}
-                    className="text-sm font-semibold text-brand-700 hover:underline"
+                    className="flex items-center gap-3 rounded-xl bg-ink-50 p-3 transition-colors hover:bg-brand-50"
                   >
-                    {t('myAttempts.review')}
+                    <span
+                      className={`flex h-11 w-12 shrink-0 items-center justify-center rounded-xl font-display text-sm font-bold ${percentTone(ratio(attempt))}`}
+                    >
+                      {formatPercent(ratio(attempt))}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <strong className="line-clamp-2 block text-sm">{attempt.quiz_title}</strong>
+                      <span className="mt-0.5 block text-xs text-ink-500">
+                        {formatDate(attempt.started_at)}
+                      </span>
+                    </span>
                   </Link>
                 </li>
               ))}

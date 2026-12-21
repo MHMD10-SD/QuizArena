@@ -14,6 +14,7 @@ import {
 import { useApiData } from '../../hooks/useApiData';
 import { useI18n } from '../../hooks/useI18n';
 import { formatDuration, formatPoints } from '../../utils/format';
+import { buttonClass } from '../../utils/styles';
 
 export function TeacherDashboard() {
   const { t } = useI18n();
@@ -94,25 +95,22 @@ export function TeacherDashboard() {
                   </dd>
                 </div>
               </dl>
-              <div className="mt-auto flex flex-wrap gap-2 pt-5">
-                <Link
-                  to={`/teacher/quizzes/${quiz.id}`}
-                  className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700"
-                >
+              <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-5 text-sm font-semibold">
+                <Link to={`/teacher/quizzes/${quiz.id}`} className={buttonClass('primary')}>
                   {t('teacherDashboard.manage')}
                 </Link>
-                <Link
-                  to={`/teacher/quizzes/${quiz.id}/stats`}
-                  className="rounded-lg px-3 py-1.5 text-sm font-semibold text-ink-700 ring-1 ring-ink-300 hover:bg-ink-50"
-                >
-                  {t('common.statistics')}
-                </Link>
-                <Link
-                  to={`/quizzes/${quiz.id}/leaderboard`}
-                  className="rounded-lg px-3 py-1.5 text-sm font-semibold text-ink-700 ring-1 ring-ink-300 hover:bg-ink-50"
-                >
-                  {t('common.leaderboard')}
-                </Link>
+                {[
+                  [`/teacher/quizzes/${quiz.id}/stats`, 'common.statistics'],
+                  [`/quizzes/${quiz.id}/leaderboard`, 'common.leaderboard'],
+                ].map(([to, label]) => (
+                  <Link
+                    key={to}
+                    to={to}
+                    className="py-2 text-ink-700 underline-offset-4 hover:text-brand-700 hover:underline"
+                  >
+                    {t(label)}
+                  </Link>
+                ))}
               </div>
             </Card>
           ))}
