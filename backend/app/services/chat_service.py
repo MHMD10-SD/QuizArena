@@ -12,12 +12,18 @@ from app.models import Attempt, AttemptStatus, ChatMessage, ChatRole, User
 from app.repositories import chat_repo
 from app.schemas.chat import ChatMessageIn, ChatMessageOut, ChatThreadOut
 from app.services import llm_client
-from app.services.attempt_service import _load_for_student, build_result, expire_if_overdue
+from app.services.attempt_service import (
+    _load_for_student,
+    build_result,
+    correction_status,
+    expire_if_overdue,
+)
 
 
 def _load_finished_attempt(db: Session, student: User, attempt_id: int, now: datetime) -> Attempt:
-    """Only the student who owns the attempt can chat, and only once it is finished
-    (the tutor must never help during the quiz)."""
+    """Only the student who owns the attempt can chat, once it is finished and its correct
+    answers are visible: the tutor knows them, so it must not help during the quiz nor before
+    the last attempt."""
     attempt = _load_for_student(db, student, attempt_id)
     if expire_if_overdue(attempt, now):
         db.commit()
@@ -25,6 +31,12 @@ def _load_finished_attempt(db: Session, student: User, attempt_id: int, now: dat
         raise ConflictError(
             "La discussion avec l'assistant IA s'ouvre après la soumission du quiz.",
             "attempt_in_progress",
+        )
+    unlocked, _left = correction_status(db, attempt, now)
+    if not unlocked:
+        raise ConflictError(
+            "L'assistant IA s'ouvre après votre dernière tentative, ou quand le quiz est fermé.",
+            "correction_locked",
         )
     return attempt
 

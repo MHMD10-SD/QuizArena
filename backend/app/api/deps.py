@@ -18,7 +18,9 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/token", auto_error=Fals
 DbSession = Annotated[Session, Depends(get_db)]
 
 
-def get_current_user(db: DbSession, token: Annotated[str | None, Depends(oauth2_scheme)]) -> User:
+def get_account(db: DbSession, token: Annotated[str | None, Depends(oauth2_scheme)]) -> User:
+    """The logged-in user, even one who still has to replace a temporary password. Only for the
+    few routes needed to do so (profile, password change, logout)."""
     if not token:
         raise UnauthorizedError("Authentification requise.", "not_authenticated")
     try:
@@ -44,6 +46,17 @@ def client_ip(request: Request) -> str:
 
 
 ClientIp = Annotated[str, Depends(client_ip)]
+
+
+Account = Annotated[User, Depends(get_account)]
+
+
+def get_current_user(user: Account) -> User:
+    if user.must_change_password:
+        raise ForbiddenError(
+            "Choisissez d'abord un nouveau mot de passe.", "password_change_required"
+        )
+    return user
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]

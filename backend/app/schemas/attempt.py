@@ -88,6 +88,9 @@ class AttemptResult(BaseModel):
     correct_count: int
     wrong_count: int
     unanswered_count: int
+    # False while the student can still retry: `items` is then empty (domain/correction.py).
+    correction_available: bool = True
+    attempts_left: int | None = None  # only filled for the student
     items: list[CorrectionItem]
 
 

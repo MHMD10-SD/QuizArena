@@ -96,6 +96,7 @@ class UserOut(BaseModel):
     full_name: str
     role: UserRole
     created_at: datetime
+    must_change_password: bool
 
 
 class TokenResponse(BaseModel):

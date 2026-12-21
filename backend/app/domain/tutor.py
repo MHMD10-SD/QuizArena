@@ -1,7 +1,7 @@
 """AI tutor: what the model is told about the student's graded attempt (pure functions).
 
-The tutor only becomes available once the attempt is finished, so giving it the correction
-reveals nothing the student cannot already see on the result page.
+The tutor only becomes available once the correct answers are visible on the result page, so
+giving it the correction reveals nothing the student cannot already see there.
 """
 
 from collections.abc import Sequence

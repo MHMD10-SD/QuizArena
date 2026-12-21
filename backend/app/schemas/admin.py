@@ -14,6 +14,7 @@ class AdminUserOut(BaseModel):
     created_at: datetime
     quiz_count: int  # quizzes owned (teachers)
     attempt_count: int  # quizzes taken (students)
+    must_change_password: bool  # still on a temporary password
 
 
 class RoleCounts(BaseModel):
@@ -29,7 +30,7 @@ class AdminUserList(BaseModel):
 
 class AuditEventOut(BaseModel):
     id: int
-    action: str  # role_changed | quiz_deleted
+    action: str  # role_changed | quiz_deleted | password_changed | password_reset
     actor_name: str | None  # None once the account is deleted
     actor_email: str | None
     target_name: str | None
@@ -37,6 +38,13 @@ class AuditEventOut(BaseModel):
     details: dict[str, Any]
     ip: str | None
     created_at: datetime
+
+
+class PasswordResetOut(BaseModel):
+    """Shown once to the administrator: only its bcrypt hash is stored."""
+
+    user: AdminUserOut
+    temporary_password: str
 
 
 class RoleChangeIn(BaseModel):

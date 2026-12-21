@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 
-from app.api.deps import ClientIp, CurrentUser, DbSession
+from app.api.deps import Account, ClientIp, CurrentUser, DbSession
 from app.schemas.auth import (
     LoginRequest,
     PasswordChange,
@@ -41,14 +41,14 @@ def token(
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout(user: CurrentUser, db: DbSession):
+def logout(user: Account, db: DbSession):
     """Revoke every token of the current user (all devices)."""
     auth_service.logout(db, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/me", response_model=UserOut)
-def me(user: CurrentUser) -> UserOut:
+def me(user: Account) -> UserOut:
     return UserOut.model_validate(user)
 
 
@@ -60,7 +60,7 @@ def update_me(data: ProfileUpdate, user: CurrentUser, db: DbSession) -> UserOut:
 
 @router.post("/me/password", response_model=TokenResponse)
 def change_password(
-    data: PasswordChange, user: CurrentUser, db: DbSession, ip: ClientIp
+    data: PasswordChange, user: Account, db: DbSession, ip: ClientIp
 ) -> TokenResponse:
     """400 `invalid_current_password` / `password_unchanged`; 429 after repeated wrong
     current passwords. Signs out every other session and returns a new token for this one."""

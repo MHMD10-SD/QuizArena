@@ -4,6 +4,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.domain.rich_text import comparison_key
 from app.models.enums import Difficulty, QuestionSource
 
 Points = Annotated[Decimal, Field(max_digits=6, decimal_places=2)]
@@ -105,7 +106,7 @@ class QuestionIn(BaseModel):
             raise ValueError("Exactly one choice must be marked as correct")
         seen: set[str] = set()
         for choice in self.choices:
-            key = " ".join(choice.text.split()).casefold()
+            key = comparison_key(choice.text)
             if key in seen:
                 raise ValueError(f"Duplicate choice: '{choice.text}'")
             seen.add(key)

@@ -8,6 +8,7 @@ CSV format (header names are case/accent-insensitive, ',' ';' TAB or '|' separat
     question ; choice_a ; choice_b ; [choice_c ... choice_f] ; correct ; [difficulty] ; [explanation]
     - correct: a letter (A-F), a 1-based number, or the exact text of the right choice
     - difficulty: easy/medium/hard or facile/moyen/difficile (empty -> medium)
+    - texts may contain `inline code` and ``` code blocks ``` (domain/rich_text.py)
 
 JSON format: a list (or {"questions": [...]}) of objects:
     {"question": "...", "choices": ["..", ".."], "answer": "B" | 2 | "text",
@@ -24,6 +25,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.domain.rich_text import clean_rich_text, comparison_key, has_code
+from app.domain.rich_text import collapse as clean_text
 from app.models.enums import Difficulty
 
 MAX_QUESTION_LENGTH = 1000
@@ -90,17 +93,11 @@ def strip_accents(value: str) -> str:
     return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
 
 
-def clean_text(value: Any) -> str:
-    """Trim, normalise unicode, remove control characters and collapse inner whitespace."""
-    if value is None:
-        return ""
-    text = unicodedata.normalize("NFC", str(value))
-    text = "".join(" " if unicodedata.category(ch).startswith("C") else ch for ch in text)
-    return re.sub(r"\s+", " ", text).strip()
-
-
 def dedupe_key(text: str) -> str:
-    """Key used to detect duplicate questions (case, accents and spacing are ignored)."""
+    """Key used to detect duplicate questions: case, accents and spacing are ignored, except
+    when the question contains code (indentation and case matter there)."""
+    if has_code(text):
+        return clean_rich_text(text)
     return strip_accents(clean_text(text)).casefold()
 
 
@@ -144,13 +141,13 @@ def parse_difficulty(raw: Any) -> Difficulty | None:
 
 def resolve_correct_slot(raw: str, slots: Sequence[str]) -> int | Problem:
     """Map the 'correct' cell to a slot index. Returns a Problem on failure."""
-    value = clean_text(raw)
+    value = clean_rich_text(raw)
     if not value:
         return Problem("answer_missing", "Bonne réponse manquante")
 
+    key = comparison_key(value)
     text_match = next(
-        (i for i, choice in enumerate(slots) if choice and choice.casefold() == value.casefold()),
-        None,
+        (i for i, choice in enumerate(slots) if choice and comparison_key(choice) == key), None
     )
     shown = value[:60]
 
@@ -228,7 +225,7 @@ def validate_entry(
             params=problem.params,
         )
 
-    text = clean_text(question)
+    text = clean_rich_text(question)
     if not text:
         return reject(Problem("missing_question", "Énoncé de la question manquant"))
     if len(text) > MAX_QUESTION_LENGTH:
@@ -240,7 +237,7 @@ def validate_entry(
             )
         )
 
-    cleaned_slots = [clean_text(slot) for slot in slots]
+    cleaned_slots = [clean_rich_text(slot) for slot in slots]
     non_empty = [slot for slot in cleaned_slots if slot]
     if len(non_empty) < MIN_CHOICES:
         return reject(
@@ -268,7 +265,7 @@ def validate_entry(
 
     folded: dict[str, str] = {}
     for slot in non_empty:
-        key = slot.casefold()
+        key = comparison_key(slot)
         if key in folded:
             return reject(
                 Problem(
@@ -294,7 +291,7 @@ def validate_entry(
             )
         )
 
-    clean_explanation = clean_text(explanation) or None
+    clean_explanation = clean_rich_text(explanation) or None
     if clean_explanation and len(clean_explanation) > MAX_EXPLANATION_LENGTH:
         return reject(
             Problem(

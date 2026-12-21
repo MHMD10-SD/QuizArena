@@ -12,6 +12,7 @@ from app.schemas.admin import AuditEventOut
 ROLE_CHANGED = "role_changed"
 QUIZ_DELETED = "quiz_deleted"
 PASSWORD_CHANGED = "password_changed"  # noqa: S105 - audit action name, not a secret
+PASSWORD_RESET = "password_reset"  # noqa: S105 - audit action name, not a secret
 
 
 def record(

@@ -1,5 +1,6 @@
 """Password rules for new accounts (pure functions, also used by the schema)."""
 
+import secrets
 import unicodedata
 
 # Passwords that pass "8 characters, a letter and a digit" but are among the first ones tried
@@ -63,6 +64,22 @@ COMMON_PASSWORDS = frozenset(
         "changeme1",
     }
 )
+
+
+# Easy to read aloud or copy by hand: no 0/o, 1/l/i.
+_TEMPORARY_LETTERS = "abcdefghjkmnpqrstuvwxyz"
+_TEMPORARY_DIGITS = "23456789"
+
+
+def generate_temporary_password() -> str:
+    """Random password such as `k7mp-x3wd-9trh` (cryptographic generator, about 59 bits)."""
+    alphabet = _TEMPORARY_LETTERS + _TEMPORARY_DIGITS
+    while True:
+        characters = [secrets.choice(alphabet) for _ in range(12)]
+        if any(c in _TEMPORARY_LETTERS for c in characters) and any(
+            c in _TEMPORARY_DIGITS for c in characters
+        ):
+            return "-".join("".join(characters[i : i + 4]) for i in (0, 4, 8))
 
 
 def _normalize(value: str) -> str:

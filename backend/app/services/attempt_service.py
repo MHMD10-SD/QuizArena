@@ -1,7 +1,8 @@
 """Taking a quiz: start, autosave, submit — with server-side timing and grading.
 
 Anti-cheat rules:
-* the correct answers are never sent while the attempt is in progress;
+* the correct answers are never sent while the attempt is in progress, nor afterwards as long
+  as the student can still retry the quiz (domain/correction.py);
 * the server records started_at / deadline_at and is the only judge of time:
   a submission after deadline + network margin is REJECTED (the attempt becomes EXPIRED and
   only the answers autosaved in time are graded);
@@ -22,6 +23,7 @@ from app.core.exceptions import (
     NotFoundError,
     UnprocessableError,
 )
+from app.domain import correction
 from app.domain.attempt_state import transition
 from app.domain.scoring import (
     Outcome,
@@ -152,9 +154,34 @@ def finished_at(attempt: Attempt) -> datetime:
     return ensure_utc(attempt.submitted_at or attempt.deadline_at)
 
 
-def build_result(attempt: Attempt) -> AttemptResult:
+def correction_status(db: Session, attempt: Attempt, now: datetime) -> tuple[bool, int]:
+    """(may the student see the correct answers of this attempt?, attempts left)"""
+    quiz = attempt.quiz
+    # A later attempt whose time is over no longer counts as running.
+    sweep_overdue(db, now, quiz_id=quiz.id, student_id=attempt.student_id)
+    used = attempt_repo.count_for_student(db, quiz.id, attempt.student_id)
+    running = attempt_repo.find_in_progress(db, quiz.id, attempt.student_id) is not None
+    unlocked = correction.is_unlocked(
+        used=used,
+        allowed=quiz.max_attempts,
+        quiz_open=quiz.is_published,
+        attempt_running=running,
+    )
+    return unlocked, correction.attempts_left(used=used, allowed=quiz.max_attempts)
+
+
+def build_student_result(db: Session, attempt: Attempt, now: datetime) -> AttemptResult:
+    """What the student who took the attempt may see: the score, and the correct answers only
+    once they can no longer be used for another try."""
+    unlocked, left = correction_status(db, attempt, now)
+    result = build_result(attempt, with_correction=unlocked)
+    result.attempts_left = left
+    return result
+
+
+def build_result(attempt: Attempt, *, with_correction: bool = True) -> AttemptResult:
     items = []
-    for item in attempt.items:
+    for item in attempt.items if with_correction else ():
         by_id = {choice.id: choice for choice in item.question.choices}
         ordered = [by_id[cid] for cid in item.choice_order if cid in by_id]
         items.append(
@@ -194,6 +221,7 @@ def build_result(attempt: Attempt) -> AttemptResult:
         correct_count=attempt.correct_count,
         wrong_count=attempt.wrong_count,
         unanswered_count=attempt.unanswered_count,
+        correction_available=with_correction,
         items=items,
     )
 
@@ -391,7 +419,7 @@ def submit_attempt(
     attempt.status = transition(attempt.status, AttemptStatus.SUBMITTED)
     attempt.submitted_at = now
     db.commit()
-    return build_result(attempt)
+    return build_student_result(db, attempt, now)
 
 
 def get_result(db: Session, user: User, attempt_id: int, *, now: datetime | None = None):
@@ -411,6 +439,8 @@ def get_result(db: Session, user: User, attempt_id: int, *, now: datetime | None
             "La tentative est encore en cours : la correction sera visible après la soumission.",
             "attempt_in_progress",
         )
+    if is_student_owner:
+        return build_student_result(db, attempt, now)
     return build_result(attempt)
 
 

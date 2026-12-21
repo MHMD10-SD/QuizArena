@@ -45,6 +45,16 @@ def attempts_for_ip(
     return db.scalars(statement).all()
 
 
+def clear_failures(db: Session, kind: str, email: str) -> None:
+    db.execute(
+        delete(AuthAttempt).where(
+            AuthAttempt.kind == kind,
+            AuthAttempt.email == email,
+            AuthAttempt.succeeded.is_(False),
+        )
+    )
+
+
 def purge_attempts(db: Session, before: datetime) -> None:
     db.execute(delete(AuthAttempt).where(AuthAttempt.created_at < before))
 

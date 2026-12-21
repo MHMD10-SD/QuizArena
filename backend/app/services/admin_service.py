@@ -1,11 +1,20 @@
-"""Account administration: administrators grant or remove the teacher role."""
+"""Account administration: teacher role, and password reset for users who forgot theirs."""
 
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
+from app.core.security import hash_password
+from app.domain.passwords import generate_temporary_password
 from app.models import User, UserRole
-from app.repositories import user_repo
-from app.schemas.admin import AdminUserList, AdminUserOut, RoleChangeIn, RoleCounts
+from app.models.security import LOGIN
+from app.repositories import security_repo, user_repo
+from app.schemas.admin import (
+    AdminUserList,
+    AdminUserOut,
+    PasswordResetOut,
+    RoleChangeIn,
+    RoleCounts,
+)
 from app.services import audit_service
 
 
@@ -32,6 +41,21 @@ def check_role_change(actor: User, target: User, new_role: UserRole) -> None:
         )
 
 
+def check_password_reset(actor: User, target: User) -> None:
+    """An administrator resets students and teachers only: their own password is changed from the
+    profile (current password required), and one administrator cannot take over another's
+    account."""
+    if target.id == actor.id:
+        raise ConflictError(
+            "Changez votre propre mot de passe depuis votre profil.", "cannot_reset_own_password"
+        )
+    if target.role is UserRole.ADMIN:
+        raise ForbiddenError(
+            "Le mot de passe d'un administrateur ne peut pas être réinitialisé ici.",
+            "cannot_reset_admin_password",
+        )
+
+
 def _to_out(user: User, quizzes: dict[int, int], attempts: dict[int, int]) -> AdminUserOut:
     return AdminUserOut(
         id=user.id,
@@ -41,6 +65,7 @@ def _to_out(user: User, quizzes: dict[int, int], attempts: dict[int, int]) -> Ad
         created_at=user.created_at,
         quiz_count=quizzes.get(user.id, 0),
         attempt_count=attempts.get(user.id, 0),
+        must_change_password=user.must_change_password,
     )
 
 
@@ -83,4 +108,34 @@ def change_role(
         target,
         user_repo.quiz_counts(db, [target.id]),
         user_repo.attempt_counts(db, [target.id]),
+    )
+
+
+def reset_password(
+    db: Session, admin: User, user_id: int, ip: str | None = None
+) -> PasswordResetOut:
+    """Replace a forgotten password with a temporary one, returned once to the administrator.
+
+    Every session of the user is closed, a login lockout is lifted (people who forgot their
+    password have usually just locked themselves out), and the user must choose a new password
+    before doing anything else.
+    """
+    target = user_repo.get_by_id(db, user_id)
+    if target is None:
+        raise NotFoundError("Utilisateur introuvable.", "user_not_found")
+    check_password_reset(admin, target)
+    temporary = generate_temporary_password()
+    target.hashed_password = hash_password(temporary)
+    target.must_change_password = True
+    target.token_version += 1
+    security_repo.clear_failures(db, LOGIN, target.email)
+    audit_service.record(db, admin, audit_service.PASSWORD_RESET, target=target, ip=ip)
+    db.commit()
+    return PasswordResetOut(
+        user=_to_out(
+            target,
+            user_repo.quiz_counts(db, [target.id]),
+            user_repo.attempt_counts(db, [target.id]),
+        ),
+        temporary_password=temporary,
     )

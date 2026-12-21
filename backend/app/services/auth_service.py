@@ -182,6 +182,7 @@ def change_password(
             "password_contains_personal_info",
         )
     user.hashed_password = hash_password(data.new_password)
+    user.must_change_password = False
     user.token_version += 1
     audit_service.record(db, user, audit_service.PASSWORD_CHANGED, target=user, ip=ip)
     db.commit()
