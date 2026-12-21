@@ -10,7 +10,8 @@ from app.models import Base
 
 config = context.config
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # Keep the app's loggers working when migrations run inside the server process (app/serve.py).
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 database_url = get_settings().database_url
 # configparser treats "%" as interpolation: escape it (passwords may contain it).

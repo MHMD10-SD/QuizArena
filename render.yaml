@@ -5,12 +5,14 @@ services:
     runtime: python
     plan: free
     rootDir: backend
-    buildCommand: pip install -r requirements.txt
-    # Migrations run at every start so the Neon/Supabase schema is always up to date.
-    # --proxy-headers: trust Render's proxy for the client IP (used by the login rate limits).
-    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    # compileall: bytecode is built once here instead of at every wake-up of the free instance.
+    buildCommand: pip install -r requirements.txt && python -m compileall -q app alembic scripts
+    # app/serve.py: migrations then Uvicorn in one process (faster wake-up of the free instance).
+    startCommand: python -m app.serve
     healthCheckPath: /health
     envVars:
+      - key: FORWARDED_ALLOW_IPS
+        value: '*' # Render's proxy sets X-Forwarded-For (real client IP for the rate limits)
       - key: PYTHON_VERSION
         value: 3.13.1
       - key: DATABASE_URL

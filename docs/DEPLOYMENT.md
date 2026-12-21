@@ -22,8 +22,8 @@ Ordre conseillé : base de données → backend → frontend → mise à jour du
 1. Sur <https://render.com> : **New → Blueprint**, choisir le dépôt GitHub (le fichier `render.yaml` est détecté),
    ou **New → Web Service** avec :
    - *Root directory* : `backend`
-   - *Build command* : `pip install -r requirements.txt`
-   - *Start command* : `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - *Build command* : `pip install -r requirements.txt && python -m compileall -q app alembic scripts`
+   - *Start command* : `python -m app.serve` (migrations puis Uvicorn dans un seul processus : réveil plus rapide)
    - *Health check path* : `/health` — *Instance type* : **Free**
 2. Variables d'environnement :
 
@@ -33,6 +33,7 @@ Ordre conseillé : base de données → backend → frontend → mise à jour du
 | `JWT_SECRET_KEY` | chaîne aléatoire ≥ 32 caractères (`python -c "import secrets; print(secrets.token_urlsafe(48))"`) | oui |
 | `CORS_ORIGINS` | URL Vercel, ex. `https://quizarena.vercel.app` (plusieurs : séparées par des virgules, sans `/` final) | oui |
 | `PYTHON_VERSION` | `3.13.1` | oui |
+| `FORWARDED_ALLOW_IPS` | `*` (le proxy de Render fournit la vraie IP du client, utilisée par les limites de connexion) | oui |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `60` | non |
 | `NETWORK_MARGIN_SECONDS` | `10` | non |
 | `OPENTDB_TIMEOUT_SECONDS` | `5` | non |

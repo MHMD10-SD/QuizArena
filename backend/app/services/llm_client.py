@@ -2,23 +2,30 @@
 
 Every API failure becomes a clean AppError with a stable code, so the frontend can show
 a translated message and the app never crashes when the LLM is slow, down or not set up.
+
+The SDK is imported only when the tutor is actually used: it is the heaviest dependency
+(about 2.5 s to import), and the server starts on every wake-up of Render's free plan.
 """
 
 import logging
 from collections.abc import Sequence
 from functools import lru_cache
-
-import anthropic
+from typing import TYPE_CHECKING
 
 from app.core.config import get_settings
 from app.core.exceptions import ExternalServiceError, UnprocessableError
 from app.domain.tutor import Turn
 
+if TYPE_CHECKING:
+    import anthropic
+
 logger = logging.getLogger("quizarena.llm")
 
 
 @lru_cache
-def _client() -> anthropic.Anthropic:
+def _client() -> "anthropic.Anthropic":
+    import anthropic  # noqa: PLC0415 - deferred, see the module docstring
+
     settings = get_settings()
     return anthropic.Anthropic(
         api_key=settings.anthropic_api_key,
@@ -35,6 +42,8 @@ def generate_reply(system: str, turns: Sequence[Turn]) -> str:
             "L'assistant IA n'est pas configuré sur ce serveur (clé API manquante).",
             "llm_not_configured",
         )
+
+    import anthropic  # noqa: PLC0415 - deferred, see the module docstring
 
     try:
         # Streaming + get_final_message() protects against HTTP timeouts on long answers.

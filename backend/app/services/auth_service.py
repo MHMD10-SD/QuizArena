@@ -1,6 +1,7 @@
 """Sign-up, login (with brute-force protection), tokens, server-side logout and profile."""
 
 from datetime import datetime, timedelta
+from functools import cache
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -28,8 +29,14 @@ from app.schemas.auth import (
 )
 from app.services import audit_service
 
-# Used to spend the same bcrypt time whether or not the email exists (no user enumeration by timing).
-_DUMMY_HASH = hash_password("timing-attack-protection-0")
+
+@cache
+def _dummy_hash() -> str:
+    """Used to spend the same bcrypt time whether or not the email exists (no user
+    enumeration by timing). Computed on first use, not at import: faster cold starts."""
+    return hash_password("timing-attack-protection-0")
+
+
 ATTEMPT_RETENTION = timedelta(hours=24)
 
 
@@ -118,7 +125,7 @@ def authenticate(
 
     user = user_repo.get_by_email(db, email)
     if user is None:
-        verify_password(password, _DUMMY_HASH)
+        verify_password(password, _dummy_hash())
         valid = False
     else:
         valid = verify_password(password, user.hashed_password)
