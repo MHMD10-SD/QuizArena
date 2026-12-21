@@ -22,9 +22,12 @@ Au 21/12, le code se trouve dans la [PR #22][pr22], encore ouverte : `main` ne c
 
 | Membre | Tâches (liens vers les PR) |
 |---|---|
-| SAIDI Mahmoud (chef de projet) | Structure du dépôt, backlog et premier jet des 6 diagrammes UML ([PR #18][pr18]) ; README de l'équipe ([PR #21][pr21]) ; tableau Kanban et tickets du sprint 1.<br/>**À COMPLÉTER** : autres tâches éventuelles. |
-| BOULAININE Mohammed (frontend) | **À COMPLÉTER** : tâches réalisées et liens. |
-| SEDDIKI Mohammed Nour (backend) | Dans la [PR #22][pr22] : API FastAPI en couches, modèles et migrations Alembic, authentification JWT et rôles, CRUD des quiz, tentatives chronométrées et correction serveur, écrans React, CI GitHub Actions, ADR et diagrammes UML alignés sur le code.<br/>**À COMPLÉTER** : confirmer cette liste, établie d'après l'auteur des commits. |
+| SAIDI Mahmoud (chef de projet) | Documentation du projet : backlog et premier jet des 6 diagrammes UML ([PR #18][pr18]), README de l'équipe ([PR #21][pr21]), puis ADR et diagrammes alignés sur le code. Création du dépôt, du tableau Kanban et des tickets du sprint 1. |
+| BOULAININE Mohammed (frontend) | Frontend React (Vite, Tailwind CSS) : écrans de connexion et d'inscription, tableaux de bord, gestion des quiz et des questions, passage d'un quiz chronométré. Code intégré dans la [PR #22][pr22]. |
+| SEDDIKI Mohammed Nour (backend) | Direction du reste du projet. Backend et CI/CD, dans la [PR #22][pr22] : API FastAPI en couches, modèles et migrations Alembic, authentification JWT et rôles, CRUD des quiz, tentatives chronométrées et correction serveur, liaison entre le frontend et l'API, tests et pipeline GitHub Actions. |
+
+Tous les commits de la [PR #22][pr22] ont été faits depuis le compte de SEDDIKI, qui a intégré l'ensemble. La répartition
+ci-dessus est celle déclarée par l'équipe.
 
 ## Obstacles rencontrés
 

@@ -18,9 +18,12 @@ Tests automatisés : 208 au 21/12 (102 unitaires, 106 d'intégration), contre 14
 
 | Membre | Tâches (liens vers les PR) |
 |---|---|
-| SAIDI Mahmoud (chef de projet) | **À COMPLÉTER** : tâches réalisées et liens. |
-| BOULAININE Mohammed (frontend) | **À COMPLÉTER** : tâches réalisées et liens. |
-| SEDDIKI Mohammed Nour (backend) | Dans la [PR #22][pr22] : imports, score, tirage, classement, statistiques et données de démonstration ([`8951df6`][c1]) ; guide de déploiement et liens de production ([`46e2577`][c2]) ; page « Mon profil » ([`60ea696`][c3]) ; Docker ([`bb2fbc4`][c4]) ; réveil de l'API ([`564cedc`][c5]) ; corrigé masqué et mot de passe oublié ([`7d5c3a1`][c6]) ; page d'accueil et version mobile ([`161407d`][c7]) ; sessions longues ([`17003f3`][c8]) ; duplication de quiz et export CSV ([`0f449df`][c9]).<br/>**À COMPLÉTER** : confirmer cette liste, établie d'après l'auteur des commits, et préciser qui a fait la mise en ligne. |
+| SAIDI Mahmoud (chef de projet) | Suite de la documentation : README, ADR, document de sécurité et diagrammes UML tenus à jour avec le code. |
+| BOULAININE Mohammed (frontend) | Suite du frontend : écrans d'import avec rapport de rejets, de classement, de résultats et de statistiques. Code intégré dans la [PR #22][pr22]. |
+| SEDDIKI Mohammed Nour (backend) | Direction du reste du projet. Suite du backend et de la CI/CD, dans la [PR #22][pr22] : imports, score, tirage, classement, statistiques et données de démonstration ([`8951df6`][c1]).<br/>**Déploiement** : mise en ligne de la base (Supabase), de l'API (Render) et du site (Vercel), liaison entre les trois, guide de déploiement ([`46e2577`][c2]), Docker ([`bb2fbc4`][c4]), réveil plus rapide de l'API ([`564cedc`][c5]).<br/>**Vérification de ce qui manquait, puis compléments** : page « Mon profil » ([`60ea696`][c3]), corrigé masqué et mot de passe oublié ([`7d5c3a1`][c6]), page d'accueil et version mobile ([`161407d`][c7]), sessions longues ([`17003f3`][c8]), duplication de quiz et export CSV ([`0f449df`][c9]). |
+
+Tous les commits de la [PR #22][pr22] ont été faits depuis le compte de SEDDIKI, qui a intégré l'ensemble. La répartition
+ci-dessus est celle déclarée par l'équipe.
 
 ## Obstacles rencontrés
 

@@ -37,9 +37,9 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 
 | Membre | Rôle principal | Email | GitHub |
 |:--|:--|:--|:--|
-| 🧑‍💻 SAIDI Mahmoud | Chef de projet | m_saidi@estin.dz | [@MHMD10-SD](https://github.com/MHMD10-SD) |
-| 🧑‍💻 BOULAININE Mohammed | frontend | m_boulainine@estin.dz | *à compléter* |
-| 🧑‍💻 SEDDIKI Mohammed Nour | backend | mn_seddiki@estin.dz | [@Nour-Seddiki](https://github.com/Nour-Seddiki) |
+| 🧑‍💻 SAIDI Mahmoud | Chef de projet, documentation et ADR | m_saidi@estin.dz | [@MHMD10-SD](https://github.com/MHMD10-SD) |
+| 🧑‍💻 BOULAININE Mohammed | Frontend React | m_boulainine@estin.dz | *à compléter* |
+| 🧑‍💻 SEDDIKI Mohammed Nour | Backend, CI/CD, déploiement et direction du reste du projet | mn_seddiki@estin.dz | [@Nour-Seddiki](https://github.com/Nour-Seddiki) |
 
 ---
 
@@ -329,8 +329,16 @@ Quel est le port par défaut de HTTPS ?;80;443;8080;22;B;moyen;
 
 - 🗂️ **Kanban** : colonnes À faire · En cours · En revue · Terminé, organisé par sprints
 - 📝 **Backlog** : [`docs/BACKLOG.md`](docs/BACKLOG.md)
-- 🏃 **Sprint 1** (semaines 1-2) : conception, squelettes, CI, authentification, CRUD quiz
-- 🏃 **Sprint 2** (semaines 3-4) : tentatives chronométrées, import, classement, déploiement
+- 🏃 **Sprint 1** (semaines 1-2) : conception, CI, authentification, gestion des quiz, passage chronométré et correction ([rapport](docs/SPRINT_1.md))
+- 🏃 **Sprint 2** (semaines 3-4) : imports, score, tirage, classement, statistiques, déploiement ([rapport](docs/SPRINT_2.md))
+
+| Membre | Sprint 1 | Sprint 2 |
+|:--|:--|:--|
+| SAIDI Mahmoud | Documentation : backlog, UML, README, ADR ; dépôt et Kanban | Suite de la documentation : README, ADR, sécurité, UML |
+| BOULAININE Mohammed | Frontend React : connexion, tableaux de bord, gestion et passage des quiz | Suite du frontend : import, classement, résultats, statistiques |
+| SEDDIKI Mohammed Nour | Backend, CI/CD, liaison avec le frontend | Suite du backend, déploiement, puis ajout de ce qui manquait |
+
+Les commits de l'application ont été faits depuis le compte de SEDDIKI, qui a intégré l'ensemble ([PR #22](https://github.com/MHMD10-SD/QuizArena/pull/22)).
 
 ---
 
