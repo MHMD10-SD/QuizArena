@@ -4,12 +4,12 @@
 
 ### Plateforme de quiz chronométrés avec correction sécurisée côté serveur et classement en direct
 
-![Statut](https://img.shields.io/badge/statut-en%20d%C3%A9veloppement-orange)
+[![Application](https://img.shields.io/badge/application-en%20ligne-brightgreen)](https://quizarena-indol.vercel.app)
 ![Sprint](https://img.shields.io/badge/sprint-1%2F2-blue)
 ![Frontend](https://img.shields.io/badge/frontend-React%20%2B%20Vite-61DAFB?logo=react&logoColor=white)
 ![Backend](https://img.shields.io/badge/backend-FastAPI-009688?logo=fastapi&logoColor=white)
 ![Base de données](https://img.shields.io/badge/BDD-PostgreSQL-4169E1?logo=postgresql&logoColor=white)
-![CI](https://github.com/MHMD10-SD/QuizArena/actions/workflows/ci.yml/badge.svg)
+[![CI](https://github.com/MHMD10-SD/QuizArena/actions/workflows/ci.yml/badge.svg)](https://github.com/MHMD10-SD/QuizArena/actions/workflows/ci.yml)
 
 [🌐 Application](#-liens) · [📚 API /docs](#-liens) · [📋 Kanban](#-gestion-de-projet) · [🧩 UML](#-conception-uml)
 
@@ -27,6 +27,8 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 - ⏱️ Le chronomètre du navigateur n'est qu'un affichage : seule **l'heure du serveur** fait foi.
 - ✅ La correction est faite **côté serveur**, avec un barème configurable.
 
+👉 **Essayer tout de suite** : <https://quizarena-indol.vercel.app> propose un mini-quiz sans compte ; les [comptes de démonstration](#-comptes-de-démonstration) donnent accès au reste.
+
 > 🎓 Projet de Génie Logiciel 2026/2027, réalisé en équipe de 3 sur 4 semaines (2 sprints de 2 semaines).
 
 ---
@@ -36,7 +38,7 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 | Membre | Rôle principal | Email | GitHub |
 |:--|:--|:--|:--|
 | 🧑‍💻 SAIDI Mahmoud | Chef de projet | m_saidi@estin.dz | [@MHMD10-SD](https://github.com/MHMD10-SD) |
-| 🧑‍💻 BOULAININE Mohammed | frontend | m_boulainine@estin.dz | [@TODO](https://github.com/TODO) |
+| 🧑‍💻 BOULAININE Mohammed | frontend | m_boulainine@estin.dz | *à compléter* |
 | 🧑‍💻 SEDDIKI Mohammed Nour | backend | mn_seddiki@estin.dz | [@Nour-Seddiki](https://github.com/Nour-Seddiki) |
 
 ---
@@ -50,7 +52,7 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 - 🎲 Tirage aléatoire d'un sous-ensemble de questions par niveau de difficulté
 - 📥 Import en masse de fichiers CSV/JSON « sales » avec **rapport d'importation** (ligne, motif du rejet)
 - 🌍 Import de questions depuis l'API gratuite [Open Trivia DB](https://opentdb.com) (timeout, gestion des pannes)
-- 📈 Statistiques : moyenne, médiane, écart-type, taux de réussite, réussite par question
+- 📈 Statistiques : moyenne, médiane, écart-type, taux de réussite, réussite par question, copie de chaque étudiant
 - 📄 **Export CSV des résultats** (rang, score, durée de chaque tentative), qui s'ouvre directement dans Excel ou LibreOffice
 - 📑 **Duplication d'un quiz** : la copie est un brouillon entièrement modifiable, même si l'original a déjà été passé
 - 🏆 Consultation du classement
@@ -59,21 +61,21 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 - ▶️ Passage d'un quiz chronométré : enregistrement automatique de chaque réponse, reprise après rafraîchissement, soumission automatique à la fin du temps
 - 🚪 Pendant un quiz, le menu disparaît et l'application demande confirmation avant de quitter
 - 📊 Score et rang dès la soumission ; correction détaillée **une fois les tentatives épuisées** (ou le quiz fermé)
-- 🤖 **Assistant IA (Claude Haiku 5.5)** : discussion des résultats avec un tuteur qui connaît les réponses et la correction (30 questions max par tentative, clé API côté serveur uniquement ; sans `ANTHROPIC_API_KEY`, l'assistant s'affiche comme désactivé)
+- 🤖 **Assistant IA (Claude Haiku 5.5)** : discussion des résultats avec un tuteur qui connaît les réponses et la correction (30 questions max par tentative, clé API côté serveur uniquement). Facultatif : sans `ANTHROPIC_API_KEY`, l'assistant s'affiche comme désactivé, **ce qui est le cas sur l'application en ligne**
 - 🏆 Classement (meilleure tentative par étudiant, départage au temps)
 
 ### 🛡️ Administrateur
 - 👤 Toute inscription crée un compte **étudiant** ; l'administrateur donne ou retire le rôle d'**enseignant** (page « Utilisateurs »)
-- 📜 Journal d'audit : changements de rôle et suppressions de quiz
+- 📜 Journal d'audit : changements de rôle, suppressions de quiz, changements et réinitialisations de mot de passe
 - 🔑 Mot de passe oublié : l'administrateur génère un **mot de passe temporaire**, affiché une seule fois, que la personne doit remplacer à sa connexion
-- 🔧 Le premier administrateur se crée en ligne de commande : `python -m scripts.make_admin <email>`
+- 🔧 Le premier administrateur se crée en ligne de commande : `python -m scripts.create_admin <email> "<nom>"` (nouveau compte dédié) ou `python -m scripts.make_admin <email>` (compte existant)
 
 ### 🌐 Pour tous
 - 🏠 **Page d'accueil publique** : présentation de l'application et mini-quiz chronométré jouable sans compte
-- 🔐 Authentification JWT, mots de passe hachés avec bcrypt ; la session se prolonge tant que l'application est utilisée, **et toujours pendant un quiz**, même de plus d'une heure
+- 🔐 Authentification JWT, mots de passe hachés avec bcrypt ; la session se prolonge tant que l'application est utilisée, **et toujours pendant un quiz**, même de plus d'une heure ; après une session expirée, on revient directement à son quiz
 - 👤 **Page « Mon profil »** : modifier son nom d'affichage et son mot de passe (mot de passe actuel exigé ; le changement déconnecte les autres appareils). L'email et le rôle ne sont pas modifiables par l'utilisateur.
 - 🇫🇷 / 🇬🇧 Interface bilingue français / anglais (choix mémorisé) : l'API renvoie pour chaque erreur un `code` stable et des `params`, traduits par le frontend
-- 📱 Interface responsive, indicateurs de chargement, gestion du **cold start** de Render (route `/health` + bannière)
+- 📱 Interface responsive avec menu mobile, indicateurs de chargement, gestion du **cold start** de Render (route `/health`, bannière, démarrage de l'API allégé)
 
 ---
 
@@ -87,6 +89,7 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 | 4 | 🎲 **Tirage par difficulté** | Nombre de questions faciles, moyennes et difficiles à tirer, fixé à la création de la tentative. |
 | 5 | 🔁 **Tentatives limitées** | Une seule tentative par étudiant et par quiz par défaut (l'enseignant peut aller jusqu'à 10) ; une seule tentative en cours à la fois, garantie par un index unique en base. |
 | 6 | 🧹 **Import robuste** | Une ligne invalide n'arrête jamais l'import : elle est listée dans le rapport. |
+| 7 | 🧊 **Quiz figé** | Dès la première tentative, la durée, le barème, le tirage et les questions existantes ne changent plus : classement équitable. Pour les modifier, l'enseignant duplique le quiz. |
 
 ---
 
@@ -99,7 +102,7 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 | 🗄️ **Base de données** | PostgreSQL (Supabase en production, WSL en local) · SQLite possible pour le développement |
 | 🤖 **IA** | Claude Haiku 5.5 (SDK `anthropic`) |
 | 🔐 **Sécurité** | JWT révocable · bcrypt · RBAC · anti force brute · CSP stricte · CORS strict |
-| 🧪 **Tests** | pytest (unitaires + intégration, SQLite et PostgreSQL) |
+| 🧪 **Tests** | pytest (unitaires + intégration, SQLite et PostgreSQL) · `node --test` (logique du frontend) |
 | 🧰 **Qualité** | black · ruff · ESLint · Prettier · vérification des traductions |
 | 🚀 **CI/CD** | GitHub Actions · Docker / Docker Compose · Vercel (frontend) · Render (backend) |
 
@@ -126,11 +129,13 @@ backend/
   app/domain/        règles métier pures, testées unitairement (score, chrono, tirage, états, import)
   app/repositories/  accès aux données (ORM uniquement)
   app/models/        modèles SQLAlchemy
-  alembic/           migrations · scripts/ : seed et make_admin · samples/ : fichiers « sales »
+  alembic/           migrations · scripts/ : seed, create_admin, make_admin · samples/ : fichiers « sales »
   tests/             pytest : unitaires + intégration
 frontend/
   src/pages/         pages par rôle (student, teacher, admin)
   src/components/    composants partagés · src/i18n/ : traductions FR / EN
+  src/context/       session (Context API) · src/hooks/ · src/api/ : client HTTP
+  src/utils/         logique pure (session, export CSV, formats) · tests/ : ses tests
 ```
 
 📚 Documentation : [ADR](docs/ADR.md) · [Sécurité](docs/SECURITY.md) · [Déploiement](docs/DEPLOYMENT.md) · [Sprint 1](docs/SPRINT_1.md) · [Sprint 2](docs/SPRINT_2.md)
@@ -160,7 +165,7 @@ Premier jet de conception (Sprint 1) : [`docs/uml/01-cas-utilisation.md`](docs/u
 | Ressource | Lien |
 |:--|:--|
 | 🌐 Application déployée | https://quizarena-indol.vercel.app |
-| ⚙️ API backend | https://quizarena-api-s9sg.onrender.com (offre gratuite : ~50 s de réveil après inactivité) |
+| ⚙️ API backend | https://quizarena-api-s9sg.onrender.com (offre gratuite : s'endort après 15 min sans visite, le premier chargement peut alors prendre jusqu'à ~50 s) |
 | 📚 Documentation API (`/docs`) | https://quizarena-api-s9sg.onrender.com/docs |
 | 📋 Tableau Kanban | https://github.com/users/MHMD10-SD/projects/2 |
 
@@ -240,7 +245,8 @@ npm run dev
 |:--|:--|
 | `DATABASE_URL` | URL de connexion PostgreSQL (ou SQLite en développement) |
 | `JWT_SECRET_KEY` | Secret de signature des jetons (32 caractères minimum) |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | Durée de validité d'un jeton |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Durée de validité d'un jeton, renouvelé pendant l'utilisation |
+| `SESSION_MAX_HOURS` | Durée maximale d'une session avant de redemander le mot de passe |
 | `CORS_ORIGINS` | URLs du frontend autorisées |
 | `ENVIRONMENT` | `production` active les garde-fous (refus de SQLite, CORS en `https`) |
 | `ANTHROPIC_API_KEY` | Clé de l'API Claude pour l'assistant IA (facultative) |
@@ -271,8 +277,9 @@ npm run build
 ```
 
 - ✅ **208 tests pytest** : 102 tests unitaires sur la logique métier pure (chrono, états, score, tirage, statistiques, import, sécurité…) et 106 tests d'intégration de bout en bout (HTTP → API → base de test). Définir `TEST_DATABASE_URL` pour les lancer sur PostgreSQL.
+- 🧩 **18 tests frontend** (`npm test`) : renouvellement de session, retour au quiz après reconnexion, affichage du code, export CSV.
 - 🌍 `npm run i18n:check` vérifie que le français et l'anglais ont les mêmes clés et paramètres et que chaque code d'erreur du backend est traduit.
-- 🤖 La CI GitHub Actions (`.github/workflows/ci.yml`) exécute à chaque push / PR : black, ruff, pytest (SQLite **et** PostgreSQL), migrations + seed sur PostgreSQL, Prettier, ESLint, vérification i18n et build.
+- 🤖 La CI GitHub Actions (`.github/workflows/ci.yml`) exécute à chaque push / PR : black, ruff, pytest (SQLite **et** PostgreSQL), migrations + seed sur PostgreSQL, Prettier, ESLint, vérification i18n, tests et build du frontend, puis construction et démarrage de la pile Docker complète.
 
 ---
 
@@ -281,7 +288,9 @@ npm run build
 Détails, tests et limites connues : [`docs/SECURITY.md`](docs/SECURITY.md).
 
 - 🚫 Blocage après 5 mots de passe erronés (HTTP 429), limites par adresse IP et sur les inscriptions
-- 🔑 Déconnexion qui révoque le jeton côté serveur
+- 🔑 Déconnexion qui révoque le jeton côté serveur ; une session inactive se ferme seule, 12 h maximum sinon (sauf quiz en cours)
+- 🙈 Corrigé refusé par l'API tant qu'une nouvelle tentative est possible
+- 🧾 Export CSV protégé contre l'injection de formules (nom d'étudiant commençant par `=`)
 - 🔒 Refus des mots de passe courants ou contenant le nom / l'email
 - 📜 Journal d'audit des actions sensibles
 - 🧱 En-têtes de sécurité (CSP stricte) sur l'API et le frontend
@@ -360,6 +369,15 @@ QuizArena/
 - [x] 🤖 Assistant IA pour discuter des résultats
 - [x] 🛡️ Renforcement de la sécurité
 - [x] 🚀 Déploiement (Vercel, Render, Supabase)
+- [x] 🐳 Pile complète avec Docker Compose
+- [x] 🇬🇧 Interface en anglais
+- [x] 👤 Profil et mot de passe oublié
+- [x] 🏠 Page d'accueil publique et refonte mobile
+- [x] 💻 Code dans les questions
+- [x] ⏳ Sessions prolongées pendant les quiz longs
+- [x] 📑 Duplication de quiz et export CSV
+- [ ] 📝 Rapports de sprint
+- [ ] 🎤 Support de présentation
 
 ---
 
