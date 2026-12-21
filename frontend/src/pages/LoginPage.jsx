@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 import { AuthShell } from '../components/AuthShell';
 import { Alert, Button, ErrorAlert, Field } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { useI18n } from '../hooks/useI18n';
-import { homePathFor } from '../utils/routes';
+import { pathAfterLogin } from '../utils/routes';
 import { inputClass } from '../utils/styles';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -12,14 +12,14 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function LoginPage() {
   const { user, login, sessionMessage } = useAuth();
   const { t } = useI18n();
-  const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  if (user) return <Navigate to={homePathFor(user)} replace />;
+  // Also what happens right after a successful login, as soon as the user is known.
+  if (user) return <Navigate to={pathAfterLogin(user, location.state)} replace />;
 
   function validate() {
     const next = {};
@@ -35,9 +35,7 @@ export function LoginPage() {
     if (!validate()) return;
     setSubmitting(true);
     try {
-      const loggedUser = await login(form.email.trim(), form.password);
-      const from = location.state?.from;
-      navigate(from && from !== '/login' ? from : homePathFor(loggedUser), { replace: true });
+      await login(form.email.trim(), form.password);
     } catch (error) {
       setSubmitError(error);
       setSubmitting(false);

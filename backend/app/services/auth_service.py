@@ -11,15 +11,17 @@ from app.core.config import get_settings
 from app.core.exceptions import (
     BadRequestError,
     ConflictError,
+    ForbiddenError,
     TooManyRequestsError,
     UnauthorizedError,
 )
 from app.core.security import create_access_token, hash_password, verify_password
 from app.domain.passwords import contains_personal_info
+from app.domain.session import can_renew
 from app.domain.throttle import Limit, retry_after
 from app.models import User, UserRole
 from app.models.security import LOGIN, REGISTER
-from app.repositories import security_repo, user_repo
+from app.repositories import attempt_repo, security_repo, user_repo
 from app.schemas.auth import (
     PasswordChange,
     ProfileUpdate,
@@ -138,11 +140,34 @@ def authenticate(
     return user
 
 
-def issue_token(user: User) -> TokenResponse:
-    token, expires_in = create_access_token(user.id, user.role.value, user.token_version)
+def issue_token(user: User, started_at: datetime | None = None) -> TokenResponse:
+    token, expires_in = create_access_token(
+        user.id, user.role.value, user.token_version, started_at
+    )
     return TokenResponse(
         access_token=token, expires_in=expires_in, user=UserOut.model_validate(user)
     )
+
+
+def renew_session(
+    db: Session, user: User, started_at: datetime, *, now: datetime | None = None
+) -> TokenResponse:
+    """A fresh token for a session in use (domain/session.py). The caller's token has already been
+    checked, so a logout or a password change still ends the session at once."""
+    settings = get_settings()
+    now = now or utcnow()
+    cutoff = now - timedelta(seconds=settings.network_margin_seconds)
+    if not can_renew(
+        started_at=started_at,
+        now=now,
+        max_hours=settings.session_max_hours,
+        attempt_running=attempt_repo.has_running(db, user.id, cutoff),
+    ):
+        raise ForbiddenError(
+            "Votre session a atteint sa durée maximale : reconnectez-vous.",
+            "session_limit_reached",
+        )
+    return issue_token(user, started_at)
 
 
 def logout(db: Session, user: User) -> None:

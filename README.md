@@ -68,7 +68,7 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 
 ### 🌐 Pour tous
 - 🏠 **Page d'accueil publique** : présentation de l'application et mini-quiz chronométré jouable sans compte
-- 🔐 Authentification JWT, mots de passe hachés avec bcrypt
+- 🔐 Authentification JWT, mots de passe hachés avec bcrypt ; la session se prolonge tant que l'application est utilisée, **et toujours pendant un quiz**, même de plus d'une heure
 - 👤 **Page « Mon profil »** : modifier son nom d'affichage et son mot de passe (mot de passe actuel exigé ; le changement déconnecte les autres appareils). L'email et le rôle ne sont pas modifiables par l'utilisateur.
 - 🇫🇷 / 🇬🇧 Interface bilingue français / anglais (choix mémorisé) : l'API renvoie pour chaque erreur un `code` stable et des `params`, traduits par le frontend
 - 📱 Interface responsive, indicateurs de chargement, gestion du **cold start** de Render (route `/health` + bannière)
@@ -266,7 +266,7 @@ npm test
 npm run build
 ```
 
-- ✅ **190 tests pytest** : 102 tests unitaires sur la logique métier pure (chrono, états, score, tirage, statistiques, import, sécurité…) et 88 tests d'intégration de bout en bout (HTTP → API → base de test). Définir `TEST_DATABASE_URL` pour les lancer sur PostgreSQL.
+- ✅ **201 tests pytest** : 102 tests unitaires sur la logique métier pure (chrono, états, score, tirage, statistiques, import, sécurité…) et 99 tests d'intégration de bout en bout (HTTP → API → base de test). Définir `TEST_DATABASE_URL` pour les lancer sur PostgreSQL.
 - 🌍 `npm run i18n:check` vérifie que le français et l'anglais ont les mêmes clés et paramètres et que chaque code d'erreur du backend est traduit.
 - 🤖 La CI GitHub Actions (`.github/workflows/ci.yml`) exécute à chaque push / PR : black, ruff, pytest (SQLite **et** PostgreSQL), migrations + seed sur PostgreSQL, Prettier, ESLint, vérification i18n et build.
 

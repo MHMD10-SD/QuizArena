@@ -491,6 +491,7 @@ export const fr = {
       '{requested} question(s) « {difficulty} » demandée(s) mais seulement {available} disponible(s)',
   },
   errors: {
+    session_limit_reached: 'Votre session a atteint sa durée maximale : reconnectez-vous.',
     correction_locked:
       'L’assistant IA s’ouvre après votre dernière tentative, ou quand le quiz est fermé.',
     password_change_required: 'Choisissez d’abord un nouveau mot de passe.',

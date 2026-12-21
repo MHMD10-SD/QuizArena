@@ -1,5 +1,6 @@
 """FastAPI dependencies: database session, current user, role checks (RBAC)."""
 
+from datetime import UTC, datetime
 from typing import Annotated
 
 import jwt
@@ -49,6 +50,17 @@ ClientIp = Annotated[str, Depends(client_ip)]
 
 
 Account = Annotated[User, Depends(get_account)]
+
+
+def session_start(_user: Account, token: Annotated[str | None, Depends(oauth2_scheme)]) -> datetime:
+    """When the password was typed for this session (`_user`: the token is valid). Tokens issued
+    before this claim existed fall back to their own creation time."""
+    payload = decode_access_token(token)
+    timestamp = payload.get("auth_time", payload.get("iat", 0))
+    return datetime.fromtimestamp(timestamp, UTC)
+
+
+SessionStart = Annotated[datetime, Depends(session_start)]
 
 
 def get_current_user(user: Account) -> User:

@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { RichText } from '../../components/RichText';
 import { Alert, Badge, Button, ErrorAlert, LoadingBlock } from '../../components/ui';
 import { useApiData } from '../../hooks/useApiData';
+import { useAuth } from '../../hooks/useAuth';
 import { useI18n } from '../../hooks/useI18n';
 import { formatClock, formatNumber } from '../../utils/format';
 import { plainText } from '../../utils/richText';
@@ -37,6 +38,7 @@ export function TakeQuizPage() {
 
 function QuizRunner({ session }) {
   const { t } = useI18n();
+  const { holdSession } = useAuth();
   const navigate = useNavigate();
   const questions = session.questions;
   const [current, setCurrent] = useState(0);
@@ -92,6 +94,9 @@ function QuizRunner({ session }) {
   useEffect(() => {
     submitRef.current = submit;
   }, [submit]);
+
+  // A quiz can last longer than a login: stay logged in as long as it is open.
+  useEffect(() => holdSession(), [holdSession]);
 
   // Countdown based on the SERVER's remaining time (no dependency on the client clock).
   useEffect(() => {

@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     jwt_secret_key: str = Field(min_length=32)
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = Field(default=60, ge=1, le=60 * 24 * 7)
+    # Tokens are renewed while the app is used, up to this long after the password was typed.
+    session_max_hours: int = Field(default=12, ge=1, le=24 * 7)
 
     # Brute-force protection (counted in the database, so it survives restarts)
     login_max_failures_per_email: int = Field(default=5, ge=1, le=100)

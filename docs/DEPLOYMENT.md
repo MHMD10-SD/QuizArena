@@ -35,6 +35,7 @@ Ordre conseillé : base de données → backend → frontend → mise à jour du
 | `PYTHON_VERSION` | `3.13.1` | oui |
 | `FORWARDED_ALLOW_IPS` | `*` (le proxy de Render fournit la vraie IP du client, utilisée par les limites de connexion) | oui |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `60` | non |
+| `SESSION_MAX_HOURS` | `12` (durée maximale d'une session renouvelée automatiquement) | non |
 | `NETWORK_MARGIN_SECONDS` | `10` | non |
 | `OPENTDB_TIMEOUT_SECONDS` | `5` | non |
 | `ENVIRONMENT` | `production` | non |

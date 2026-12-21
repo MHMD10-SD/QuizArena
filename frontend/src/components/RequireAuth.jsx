@@ -1,14 +1,14 @@
 import { Navigate, useLocation } from 'react-router';
 import { useAuth } from '../hooks/useAuth';
-import { homePathFor } from '../utils/routes';
+import { homePathFor, loginState } from '../utils/routes';
 
 /** Route guard: requires a logged-in user, optionally with a given role. */
 export function RequireAuth({ role, children }) {
-  const { user } = useAuth();
+  const { user, endedSession } = useAuth();
   const location = useLocation();
 
   if (!user) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    return <Navigate to="/login" replace state={loginState(location.pathname, endedSession)} />;
   }
   // Temporary password set by an administrator: it must be replaced before anything else.
   if (user.must_change_password && location.pathname !== '/profile') {

@@ -46,6 +46,16 @@ def find_in_progress(db: Session, quiz_id: int, student_id: int) -> Attempt | No
     )
 
 
+def has_running(db: Session, student_id: int, cutoff: datetime) -> bool:
+    """Is the student taking any quiz whose time is not over? (`cutoff` = now - network margin)"""
+    statement = select(Attempt.id).where(
+        Attempt.student_id == student_id,
+        Attempt.status == AttemptStatus.IN_PROGRESS,
+        Attempt.deadline_at >= cutoff,
+    )
+    return db.scalar(statement.limit(1)) is not None
+
+
 def count_for_student(db: Session, quiz_id: int, student_id: int) -> int:
     return db.scalar(
         select(func.count(Attempt.id)).where(

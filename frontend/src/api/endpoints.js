@@ -9,6 +9,8 @@ export const authApi = {
     apiRequest('/api/auth/login', { method: 'POST', body: { email, password } }),
   register: (data) => apiRequest('/api/auth/register', { method: 'POST', body: data }),
   me: () => apiRequest('/api/auth/me'),
+  // New token for a session in use (the previous one stays valid until it expires).
+  refresh: () => apiRequest('/api/auth/refresh', { method: 'POST', timeoutMs: 20000 }),
   updateProfile: (data) => apiRequest('/api/auth/me', { method: 'PATCH', body: data }),
   // Returns a new token: every other session is signed out on the server.
   changePassword: (currentPassword, newPassword) =>

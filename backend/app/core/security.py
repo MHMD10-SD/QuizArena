@@ -25,8 +25,11 @@ def verify_password(password: str, hashed_password: str) -> bool:
         return False
 
 
-def create_access_token(user_id: int, role: str, version: int) -> tuple[str, int]:
-    """Return (token, expires_in_seconds)."""
+def create_access_token(
+    user_id: int, role: str, version: int, started_at: datetime | None = None
+) -> tuple[str, int]:
+    """Return (token, expires_in_seconds). `started_at`: when the password was typed (now by
+    default); a renewed token keeps the original value."""
     settings = get_settings()
     expires_in = settings.access_token_expire_minutes * 60
     now = datetime.now(UTC)
@@ -35,6 +38,7 @@ def create_access_token(user_id: int, role: str, version: int) -> tuple[str, int
         "role": role,
         "ver": version,  # must equal users.token_version (logout bumps it)
         "iat": now,
+        "auth_time": int((started_at or now).timestamp()),
         "exp": now + timedelta(seconds=expires_in),
     }
     token = jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)

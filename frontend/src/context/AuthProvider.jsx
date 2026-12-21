@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { setAuthToken, setUnauthorizedHandler } from '../api/client';
 import { authApi } from '../api/endpoints';
+import { sessionFrom, shouldRenew } from '../utils/session';
 import { AuthContext } from './auth-context';
 
 const STORAGE_KEY = 'quizarena.session';
+const RENEWAL_CHECK_MS = 30000;
 
 function readStoredSession() {
   try {
@@ -34,6 +36,13 @@ setAuthToken(initialSession?.token ?? null);
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(initialSession);
   const [sessionMessage, setSessionMessage] = useState(null);
+  // The session that has just ended: { userId, voluntary }. Lets the login page bring the same
+  // person back where they were (utils/routes.js).
+  const [endedSession, setEndedSession] = useState(null);
+  const userId = useRef(null);
+  useEffect(() => {
+    if (session) userId.current = session.user.id;
+  }, [session]);
 
   const applySession = useCallback((next) => {
     setAuthToken(next?.token ?? null);
@@ -43,11 +52,7 @@ export function AuthProvider({ children }) {
 
   const handleTokenResponse = useCallback(
     (data) => {
-      applySession({
-        token: data.access_token,
-        user: data.user,
-        expiresAt: Date.now() + data.expires_in * 1000,
-      });
+      applySession(sessionFrom(data));
       setSessionMessage(null);
       return data.user;
     },
@@ -86,6 +91,7 @@ export function AuthProvider({ children }) {
     (message = null) => {
       applySession(null);
       setSessionMessage(message);
+      setEndedSession({ userId: userId.current, voluntary: !message });
     },
     [applySession],
   );
@@ -96,6 +102,65 @@ export function AuthProvider({ children }) {
     setUnauthorizedHandler(() => logout('auth.sessionExpired'));
     return () => setUnauthorizedHandler(null);
   }, [logout]);
+
+  // Last sign of life of the user, for the renewal below.
+  const lastActivity = useRef(0);
+  useEffect(() => {
+    const mark = () => {
+      lastActivity.current = Date.now();
+    };
+    mark();
+    const events = ['pointerdown', 'keydown', 'scroll'];
+    events.forEach((name) => window.addEventListener(name, mark, { passive: true }));
+    return () => events.forEach((name) => window.removeEventListener(name, mark));
+  }, []);
+
+  // Pages that must not be interrupted (a running quiz) hold the session while they are open.
+  const holds = useRef(0);
+  const checkRenewal = useRef(null);
+  const holdSession = useCallback(() => {
+    holds.current += 1;
+    checkRenewal.current?.();
+    return () => {
+      holds.current -= 1;
+    };
+  }, []);
+
+  // Renew the token shortly before it expires (rules in utils/session.js).
+  useEffect(() => {
+    if (!session) return undefined;
+    let busy = false;
+    let outdated = false; // the session changed (or ended) while the request was running
+
+    async function check() {
+      const state = {
+        now: Date.now(),
+        held: holds.current > 0,
+        lastActivity: lastActivity.current,
+      };
+      if (busy || !shouldRenew(session, state)) return;
+      busy = true;
+      try {
+        const data = await authApi.refresh();
+        if (!outdated) handleTokenResponse(data);
+      } catch {
+        // Tried again at the next check. A 401 has already logged the user out.
+      } finally {
+        busy = false;
+      }
+    }
+
+    checkRenewal.current = check;
+    check();
+    const timer = setInterval(check, RENEWAL_CHECK_MS);
+    document.addEventListener('visibilitychange', check); // timers are slowed in hidden tabs
+    return () => {
+      outdated = true;
+      checkRenewal.current = null;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [session, handleTokenResponse]);
 
   // Log out exactly when the token expires.
   useEffect(() => {
@@ -127,13 +192,25 @@ export function AuthProvider({ children }) {
       user: session?.user ?? null,
       isAuthenticated: Boolean(session),
       sessionMessage,
+      endedSession,
       login,
       register,
       logout,
       updateProfile,
       changePassword,
+      holdSession,
     }),
-    [session, sessionMessage, login, register, logout, updateProfile, changePassword],
+    [
+      session,
+      sessionMessage,
+      endedSession,
+      login,
+      register,
+      logout,
+      updateProfile,
+      changePassword,
+      holdSession,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

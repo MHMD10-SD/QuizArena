@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 
-from app.api.deps import Account, ClientIp, CurrentUser, DbSession
+from app.api.deps import Account, ClientIp, CurrentUser, DbSession, SessionStart
 from app.schemas.auth import (
     LoginRequest,
     PasswordChange,
@@ -38,6 +38,13 @@ def token(
     """OAuth2 form login, used by the "Authorize" button of /docs (username = email)."""
     user = auth_service.authenticate(db, form.username.strip().lower(), form.password, ip)
     return auth_service.issue_token(user)
+
+
+@router.post("/refresh", response_model=TokenResponse)
+def refresh(user: Account, started_at: SessionStart, db: DbSession) -> TokenResponse:
+    """New token for a session in use, without the password. 403 `session_limit_reached` once the
+    session is too old (12 h by default), except while the student is taking a quiz."""
+    return auth_service.renew_session(db, user, started_at)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

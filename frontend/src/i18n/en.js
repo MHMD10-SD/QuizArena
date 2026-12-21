@@ -484,6 +484,7 @@ export const en = {
     shortage: '{requested} “{difficulty}” question(s) requested but only {available} available',
   },
   errors: {
+    session_limit_reached: 'Your session has reached its maximum length: please log in again.',
     correction_locked: 'The AI tutor opens after your last attempt, or when the quiz is closed.',
     password_change_required: 'Choose a new password first.',
     cannot_reset_own_password: 'Change your own password from your profile.',
