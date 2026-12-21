@@ -15,6 +15,7 @@ from app.schemas.quiz import (
     QuestionIn,
     QuestionOut,
     QuizCreate,
+    QuizDuplicate,
     QuizOut,
     QuizUpdate,
 )
@@ -30,6 +31,9 @@ LOCKED_WHEN_ATTEMPTED = (
     "medium_count",
     "hard_count",
 )
+
+# What a duplicate keeps. Its title comes from the teacher, and it always starts as a draft.
+COPIED_SETTINGS = ("description", "max_attempts", *LOCKED_WHEN_ATTEMPTED)
 
 _id_rng = random.SystemRandom()
 
@@ -194,6 +198,33 @@ def create_quiz(db: Session, teacher: User, data: QuizCreate) -> QuizOut:
     db.add(quiz)
     db.commit()
     return _serialize(db, quiz_repo.get(db, quiz.id), teacher)
+
+
+def duplicate_quiz(db: Session, teacher: User, quiz_id: int, data: QuizDuplicate) -> QuizOut:
+    """Copy the settings and the questions into a new draft. Attempts and import reports stay
+    with the original, so the copy is fully editable even when the original is locked."""
+    source = get_owned_quiz(db, teacher, quiz_id, with_questions=True)
+    copy = Quiz(
+        owner_id=teacher.id,
+        title=data.title,
+        is_published=False,
+        **{field: getattr(source, field) for field in COPIED_SETTINGS},
+    )
+    db.add(copy)
+    db.flush()  # the questions need the new quiz id
+    db.add_all(
+        build_question(
+            copy.id,
+            question.text,
+            question.difficulty,
+            question.explanation,
+            [(choice.text, choice.is_correct) for choice in question.choices],
+            question.source,
+        )
+        for question in source.questions
+    )
+    db.commit()
+    return _serialize(db, quiz_repo.get(db, copy.id), teacher)
 
 
 def update_quiz(db: Session, teacher: User, quiz_id: int, data: QuizUpdate) -> QuizOut:

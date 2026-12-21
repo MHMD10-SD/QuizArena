@@ -1,6 +1,7 @@
 """Leaderboard and teacher statistics."""
 
 from collections import defaultdict
+from collections.abc import Iterable
 from datetime import datetime
 
 from sqlalchemy.orm import Session
@@ -9,16 +10,18 @@ from app.core.clock import ensure_utc, utcnow
 from app.domain.attempt_state import FINAL_STATES
 from app.domain.statistics import (
     FinishedAttempt,
+    LeaderboardEntry,
     build_leaderboard,
     compute_score_stats,
     success_rate,
 )
-from app.models import AttemptStatus, User
+from app.models import Attempt, AttemptStatus, User
 from app.repositories import attempt_repo
 from app.schemas.attempt import (
     LeaderboardOut,
     LeaderboardRow,
     QuestionStat,
+    QuizAttemptRow,
     QuizStatsOut,
     ScoreStatsOut,
 )
@@ -26,24 +29,30 @@ from app.services import quiz_service
 from app.services.attempt_service import build_summary, finished_at, sweep_overdue
 
 
+def _rank(attempts: Iterable[Attempt]) -> list[LeaderboardEntry]:
+    """Best graded attempt of each student, ranked."""
+    return build_leaderboard(
+        [
+            FinishedAttempt(
+                attempt_id=attempt.id,
+                student_id=attempt.student_id,
+                student_name=attempt.student.full_name,
+                score=attempt.score,
+                max_score=attempt.max_score,
+                started_at=ensure_utc(attempt.started_at),
+                finished_at=finished_at(attempt),
+            )
+            for attempt in attempts
+            if attempt.status in FINAL_STATES and attempt.score is not None
+        ]
+    )
+
+
 def leaderboard(db: Session, user: User, quiz_id: int, *, now: datetime | None = None):
     now = now or utcnow()
     quiz = quiz_service.get_visible_quiz(db, user, quiz_id)
     sweep_overdue(db, now, quiz_id=quiz.id)
 
-    finished = [
-        FinishedAttempt(
-            attempt_id=attempt.id,
-            student_id=attempt.student_id,
-            student_name=attempt.student.full_name,
-            score=attempt.score,
-            max_score=attempt.max_score,
-            started_at=ensure_utc(attempt.started_at),
-            finished_at=finished_at(attempt),
-        )
-        for attempt in attempt_repo.list_for_quiz(db, quiz.id)
-        if attempt.status in FINAL_STATES and attempt.score is not None
-    ]
     entries = [
         LeaderboardRow(
             rank=entry.rank,
@@ -56,7 +65,7 @@ def leaderboard(db: Session, user: User, quiz_id: int, *, now: datetime | None =
             finished_at=entry.attempt.finished_at,
             is_me=entry.attempt.student_id == user.id,
         )
-        for entry in build_leaderboard(finished)
+        for entry in _rank(attempt_repo.list_for_quiz(db, quiz.id))
     ]
     return LeaderboardOut(quiz_id=quiz.id, quiz_title=quiz.title, entries=entries)
 
@@ -104,6 +113,7 @@ def quiz_stats(db: Session, teacher: User, quiz_id: int, *, now: datetime | None
 
     score_stats = compute_score_stats([a.score for a in finished], [a.max_score for a in finished])
     max_scores = {float(a.max_score) for a in attempts}
+    ranks = {entry.attempt.attempt_id: entry.rank for entry in _rank(attempts)}
     return QuizStatsOut(
         quiz_id=quiz.id,
         quiz_title=quiz.title,
@@ -122,5 +132,14 @@ def quiz_stats(db: Session, teacher: User, quiz_id: int, *, now: datetime | None
             pass_rate=score_stats.pass_rate,
         ),
         questions=question_stats,
-        attempts=[build_summary(attempt) for attempt in attempts],
+        attempts=[_attempt_row(attempt, ranks.get(attempt.id)) for attempt in attempts],
+    )
+
+
+def _attempt_row(attempt: Attempt, rank: int | None) -> QuizAttemptRow:
+    seconds = None
+    if attempt.status in FINAL_STATES:
+        seconds = int((finished_at(attempt) - ensure_utc(attempt.started_at)).total_seconds())
+    return QuizAttemptRow(
+        **build_summary(attempt).model_dump(), time_taken_seconds=seconds, rank=rank
     )

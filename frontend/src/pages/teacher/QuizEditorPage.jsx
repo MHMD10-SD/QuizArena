@@ -1,11 +1,20 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { quizApi } from '../../api/endpoints';
 import { ImportPanel } from '../../components/teacher/ImportPanel';
 import { QuestionsPanel } from '../../components/teacher/QuestionsPanel';
 import { QuizSettingsForm } from '../../components/teacher/QuizSettingsForm';
-import { Badge, Button, Card, ErrorAlert, LoadingBlock, StatCard } from '../../components/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  ErrorAlert,
+  LoadingBlock,
+  StatCard,
+} from '../../components/ui';
 import { useApiData } from '../../hooks/useApiData';
+import { useDuplicateQuiz } from '../../hooks/useDuplicateQuiz';
 import { useI18n } from '../../hooks/useI18n';
 import { plainText } from '../../utils/richText';
 import { buttonClass } from '../../utils/styles';
@@ -17,8 +26,14 @@ const TABS = [
   { id: 'import', label: 'editor.tabImport' },
 ];
 
+/** Fresh page state for each quiz: duplicating goes straight from one editor to another. */
 export function QuizEditorPage() {
   const { quizId } = useParams();
+  return <QuizEditor key={quizId} quizId={quizId} />;
+}
+
+function QuizEditor({ quizId }) {
+  const copiedFrom = useLocation().state?.copiedFrom;
   const { t } = useI18n();
   const navigate = useNavigate();
   const {
@@ -35,6 +50,7 @@ export function QuizEditorPage() {
   const [tab, setTab] = useState('questions');
   const [actionError, setActionError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const { duplicate, copyingId, error: copyError } = useDuplicateQuiz();
 
   async function togglePublish() {
     setBusy(true);
@@ -109,15 +125,31 @@ export function QuizEditorPage() {
           <Link to={`/quizzes/${quiz.id}/leaderboard`} className={buttonClass('secondary')}>
             {t('common.leaderboard')}
           </Link>
+          <Button
+            variant="secondary"
+            onClick={() => duplicate(quiz)}
+            loading={copyingId !== null}
+            disabled={busy}
+          >
+            {t('editor.duplicate')}
+          </Button>
           <Button variant="danger" onClick={handleDelete} disabled={busy}>
             {t('common.delete')}
           </Button>
         </div>
       </div>
 
-      {actionError && (
+      {copiedFrom && !quiz.is_published && (
         <div className="mb-4">
-          <ErrorAlert error={actionError} title={t('common.actionFailed')} />
+          <Alert variant="success" title={t('editor.copyTitle')}>
+            {t('editor.copyBody', { title: copiedFrom })}
+          </Alert>
+        </div>
+      )}
+
+      {(actionError ?? copyError) && (
+        <div className="mb-4">
+          <ErrorAlert error={actionError ?? copyError} title={t('common.actionFailed')} />
         </div>
       )}
 

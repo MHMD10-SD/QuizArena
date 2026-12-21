@@ -30,6 +30,8 @@ double-clic ou deux onglets créent deux tentatives, ou soumettent deux fois.
   appliquée par le service au résultat **et** à l'assistant IA. Conséquence assumée : un étudiant qui n'utilise pas
   toutes ses tentatives voit la correction à la fermeture du quiz.
 - Équité : dès qu'une tentative existe, la durée, le barème, le tirage et les questions existantes sont **figés** (409).
+  Pour réutiliser ou corriger un quiz déjà passé, l'enseignant le **duplique** : la copie est un nouveau brouillon, sans
+  tentative, donc entièrement modifiable, et les résultats de l'original restent intacts.
 - Scores en `Decimal` / `NUMERIC(…, 2)` : pas d'erreur d'arrondi (0,1 + 0,1 + 0,1 = 0,3).
 
 **Conséquences.** Une ligne par question tirée (volume modeste) ; pas besoin de tâche planifiée : les tentatives
@@ -76,12 +78,15 @@ direct depuis le navigateur.
 
 ## ADR-3 — Sécurité et adaptation à l'hébergement gratuit
 
-**Contexte.** Rôles Enseignant / Étudiant, données privées (copies), hébergement 100 % gratuit (Render, Neon, Vercel).
+**Contexte.** Rôles Enseignant / Étudiant, données privées (copies), hébergement 100 % gratuit (Render, Supabase, Vercel).
 
 **Décision.**
 - **JWT HS256** (PyJWT) avec expiration (60 min par défaut), mots de passe hachés avec **bcrypt** (temps constant même si
   l'email n'existe pas). Secret, URL de base et origines CORS viennent **uniquement de variables d'environnement**
   (`.env` ignoré par Git, `.env.example` fourni) ; `JWT_SECRET_KEY` n'a pas de valeur par défaut (32 caractères minimum).
+- **Sessions longues** : un quiz peut durer 4 h, plus que le jeton. Celui-ci est renouvelé pendant l'utilisation, et
+  toujours pendant une tentative, dans la limite de 12 h après la saisie du mot de passe (`domain/session.py`). Un jeton
+  de 4 h aurait été plus simple, mais laisserait ouverte une session oubliée sur un ordinateur partagé.
 - **Attribution des rôles** : l'inscription crée toujours un **étudiant** (le schéma refuse tout champ `role`).
   Seul un **administrateur** donne ou retire le rôle d'enseignant (`PATCH /api/admin/users/{id}/role`). Un
   administrateur ne peut ni changer son propre rôle (pas de verrouillage accidentel) ni modifier un autre
@@ -101,7 +106,7 @@ direct depuis le navigateur.
 - Render gratuit s'endort après 15 min : route légère **`GET /health`** + bannière « Réveil du serveur… » dans le
   frontend dès qu'une requête dépasse 3 s (timeout client de 70 s). Le système de fichiers de Render étant éphémère,
   **aucun fichier n'est stocké** : les fichiers importés sont lus en mémoire puis jetés. Les migrations Alembic sont
-  appliquées au démarrage du service (`alembic upgrade head`). Neon est préféré à la base Render (supprimée après 30 jours).
+  appliquées au démarrage du service (`alembic upgrade head`). La base est chez Supabase plutôt que chez Render, qui supprime ses bases gratuites après 30 jours.
 
 **Conséquences.** Le jeton est stocké dans `localStorage` (simple, adapté au MVP) ; une évolution possible est un cookie
 `HttpOnly` avec jeton de rafraîchissement.

@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { quizApi } from '../../api/endpoints';
 import {
   Badge,
+  Button,
   EmptyState,
   ErrorAlert,
   LoadingBlock,
@@ -11,7 +13,9 @@ import {
 import { RichText } from '../../components/RichText';
 import { useApiData } from '../../hooks/useApiData';
 import { useI18n } from '../../hooks/useI18n';
+import { downloadCsv } from '../../utils/csv';
 import { formatDate, formatNumber, formatPercent } from '../../utils/format';
+import { resultsCsv, resultsFilename } from '../../utils/resultsExport';
 import { DIFFICULTY_COLORS, STATUS_COLORS } from '../../utils/styles';
 
 function rateColor(rate) {
@@ -24,7 +28,30 @@ function rateColor(rate) {
 export function QuizStatsPage() {
   const { quizId } = useParams();
   const { t } = useI18n();
-  const { data: stats, error, loading, reload } = useApiData(() => quizApi.stats(quizId), [quizId]);
+  const {
+    data: stats,
+    error,
+    loading,
+    reload,
+    setData,
+  } = useApiData(() => quizApi.stats(quizId), [quizId]);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState(null);
+
+  // Always export the latest results: this page may have been open since before the last ones.
+  async function exportCsv() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      const latest = await quizApi.stats(quizId);
+      setData(latest);
+      downloadCsv(resultsFilename(latest, t), resultsCsv(latest, t));
+    } catch (err) {
+      setExportError(err);
+    } finally {
+      setExporting(false);
+    }
+  }
 
   if (loading && !stats) return <LoadingBlock label={t('stats.loading')} />;
   if (error) return <ErrorAlert error={error} onRetry={reload} />;
@@ -61,6 +88,12 @@ export function QuizStatsPage() {
           }
         />
       </div>
+
+      {exportError && (
+        <div className="mb-4">
+          <ErrorAlert error={exportError} title={t('common.actionFailed')} />
+        </div>
+      )}
 
       {s.count === 0 ? (
         <EmptyState title={t('stats.emptyTitle')}>{t('stats.emptyBody')}</EmptyState>
@@ -122,7 +155,12 @@ export function QuizStatsPage() {
 
       {stats.attempts.length > 0 && (
         <>
-          <h2 className="mt-8 mb-3 text-lg font-bold text-ink-900">{t('stats.allAttempts')}</h2>
+          <div className="mt-8 mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-bold text-ink-900">{t('stats.allAttempts')}</h2>
+            <Button variant="secondary" size="sm" onClick={exportCsv} loading={exporting}>
+              {t('stats.export')}
+            </Button>
+          </div>
           <div className="overflow-x-auto rounded-[20px] border border-ink-200 bg-white">
             <table className="min-w-full divide-y divide-ink-200 text-sm">
               <thead className="bg-ink-50 text-left text-xs font-semibold text-ink-500">

@@ -51,6 +51,14 @@ class QuizUpdate(BaseModel):
         return self
 
 
+class QuizDuplicate(BaseModel):
+    """The client names the copy, so the title is in the teacher's language."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    title: str = Field(min_length=3, max_length=200)
+
+
 class DifficultyCounts(BaseModel):
     easy: int
     medium: int

@@ -33,6 +33,9 @@ export const quizApi = {
   create: (data) => apiRequest('/api/quizzes', { method: 'POST', body: data }),
   update: (quizId, data) => apiRequest(`/api/quizzes/${quizId}`, { method: 'PATCH', body: data }),
   remove: (quizId) => apiRequest(`/api/quizzes/${quizId}`, { method: 'DELETE' }),
+  // A new draft with the same settings and questions, without the attempts.
+  duplicate: (quizId, title) =>
+    apiRequest(`/api/quizzes/${quizId}/duplicate`, { method: 'POST', body: { title } }),
   leaderboard: (quizId) => apiRequest(`/api/quizzes/${quizId}/leaderboard`),
   stats: (quizId) => apiRequest(`/api/quizzes/${quizId}/stats`),
 };

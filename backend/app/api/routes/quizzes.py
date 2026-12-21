@@ -2,7 +2,14 @@ from fastapi import APIRouter, Response, status
 
 from app.api.deps import ClientIp, CurrentUser, DbSession, Teacher
 from app.schemas.attempt import LeaderboardOut, QuizStatsOut
-from app.schemas.quiz import QuestionIn, QuestionOut, QuizCreate, QuizOut, QuizUpdate
+from app.schemas.quiz import (
+    QuestionIn,
+    QuestionOut,
+    QuizCreate,
+    QuizDuplicate,
+    QuizOut,
+    QuizUpdate,
+)
 from app.services import quiz_service, stats_service
 
 router = APIRouter(prefix="/quizzes", tags=["Quiz"])
@@ -35,6 +42,12 @@ def delete_quiz(quiz_id: int, teacher: Teacher, db: DbSession, ip: ClientIp):
     """Deletes the quiz with its attempts (audited)."""
     quiz_service.delete_quiz(db, teacher, quiz_id, ip)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{quiz_id}/duplicate", response_model=QuizOut, status_code=status.HTTP_201_CREATED)
+def duplicate_quiz(quiz_id: int, data: QuizDuplicate, teacher: Teacher, db: DbSession):
+    """New draft with the same settings and questions, without the attempts."""
+    return quiz_service.duplicate_quiz(db, teacher, quiz_id, data)
 
 
 # ---------------------------------------------------------------- questions (owner only)

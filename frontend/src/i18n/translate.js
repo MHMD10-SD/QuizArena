@@ -1,5 +1,5 @@
-import { en } from './en';
-import { fr } from './fr';
+import { en } from './en.js';
+import { fr } from './fr.js';
 
 export const DICTIONARIES = { fr, en };
 export const DEFAULT_LANGUAGE = 'fr';

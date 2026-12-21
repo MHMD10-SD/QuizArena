@@ -34,12 +34,12 @@ flowchart LR
         UC14(("Donner ou retirer<br/>le rôle d'enseignant"))
         UC17(("Réinitialiser un mot<br/>de passe oublié"))
         UC15(("Consulter le journal<br/>d'audit"))
-        UC2(("Créer / modifier un quiz<br/>(barème, durée, tirage)"))
+        UC2(("Créer / modifier / dupliquer<br/>un quiz (barème, durée, tirage)"))
         UC3(("Gérer les questions QCM"))
         UC4(("Importer un CSV/JSON « sale »<br/>+ rapport de rejets"))
         UC5(("Importer depuis Open Trivia DB"))
         UC6(("Publier / dépublier un quiz"))
-        UC7(("Consulter les statistiques"))
+        UC7(("Consulter les statistiques<br/>et exporter les résultats (CSV)"))
         UC8(("Passer un quiz chronométré"))
         UC9(("Enregistrer une réponse (autosave)"))
         UC10(("Soumettre la tentative"))
@@ -278,7 +278,7 @@ sequenceDiagram
     actor E as Étudiant
     participant F as Frontend React (Vercel)
     participant A as API FastAPI (Render)
-    participant DB as PostgreSQL (Neon)
+    participant DB as PostgreSQL (Supabase)
 
     E->>F: Clique « Démarrer le quiz »
     F->>A: POST /api/quizzes/{id}/attempts (Bearer JWT)
@@ -459,19 +459,20 @@ flowchart LR
         end
     end
 
-    subgraph Neon["«nœud» Neon — PostgreSQL gratuit"]
+    subgraph Supabase["«nœud» Supabase — PostgreSQL gratuit"]
         DB[("Base quizarena<br/>schéma Alembic")]
     end
 
     OTDB["«système externe»<br/>Open Trivia DB<br/>opentdb.com"]
     Claude["«système externe»<br/>API Claude (Anthropic)<br/>modèle claude-haiku-5-5"]
     GitHub["«nœud» GitHub<br/>dépôt + GitHub Actions (CI)"]
+    Dev["Poste d'un développeur<br/>CLI Vercel"]
 
     Browser -- "HTTPS : chargement de la SPA" --> Static
     Browser -- "HTTPS / REST JSON<br/>Authorization: Bearer JWT<br/>CORS restreint" --> Routes
-    Repos -- "TLS (sslmode=require)<br/>protocole PostgreSQL, psycopg 3" --> DB
+    Repos -- "TLS (sslmode=require)<br/>protocole PostgreSQL, psycopg 3<br/>Session pooler" --> DB
     Services -- "HTTPS GET, timeout 5 s" --> OTDB
     Services -- "HTTPS, SDK anthropic<br/>clé API côté serveur, timeout 60 s" --> Claude
-    GitHub -- "déploiement auto à chaque push sur main" --> Static
-    GitHub -- "déploiement auto à chaque push sur main" --> Api
+    GitHub -- "déploiement du dernier commit,<br/>lancé depuis le tableau de bord Render" --> Api
+    Dev -- "HTTPS : vercel deploy --prod" --> Static
 ```

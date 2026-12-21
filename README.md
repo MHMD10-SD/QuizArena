@@ -51,6 +51,8 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 - 📥 Import en masse de fichiers CSV/JSON « sales » avec **rapport d'importation** (ligne, motif du rejet)
 - 🌍 Import de questions depuis l'API gratuite [Open Trivia DB](https://opentdb.com) (timeout, gestion des pannes)
 - 📈 Statistiques : moyenne, médiane, écart-type, taux de réussite, réussite par question
+- 📄 **Export CSV des résultats** (rang, score, durée de chaque tentative), qui s'ouvre directement dans Excel ou LibreOffice
+- 📑 **Duplication d'un quiz** : la copie est un brouillon entièrement modifiable, même si l'original a déjà été passé
 - 🏆 Consultation du classement
 
 ### 🎓 Étudiant
@@ -168,9 +170,11 @@ Premier jet de conception (Sprint 1) : [`docs/uml/01-cas-utilisation.md`](docs/u
 
 Créés par le script de seeding (`python -m scripts.seed`). Mot de passe pour tous : **`QuizArena2026`**
 
+Sur l'application en ligne, le compte administrateur de démonstration n'existe pas : son mot de passe public donnerait à n'importe qui le contrôle des comptes.
+
 | Rôle | E-mail | Ce qu'il permet de voir |
 |:--|:--|:--|
-| 🛡️ Administrateur | `admin@quizarena.app` | page « Utilisateurs » : rôles et journal d'audit |
+| 🛡️ Administrateur | `admin@quizarena.app` (**en local uniquement**) | page « Utilisateurs » : rôles et journal d'audit |
 | 👩‍🏫 Enseignant | `enseignant@quizarena.app` | 3 quiz (dont 1 brouillon), imports avec rapports de rejets, statistiques |
 | 🎓 Étudiant | `yasmine@quizarena.app` | 1 tentative sur 2 (1ʳᵉ du classement Python) : correction encore masquée |
 | 🎓 Étudiant | `karim@quizarena.app` | 2 tentatives terminées, dont le quiz Réseaux avec sa correction visible |
@@ -266,7 +270,7 @@ npm test
 npm run build
 ```
 
-- ✅ **201 tests pytest** : 102 tests unitaires sur la logique métier pure (chrono, états, score, tirage, statistiques, import, sécurité…) et 99 tests d'intégration de bout en bout (HTTP → API → base de test). Définir `TEST_DATABASE_URL` pour les lancer sur PostgreSQL.
+- ✅ **208 tests pytest** : 102 tests unitaires sur la logique métier pure (chrono, états, score, tirage, statistiques, import, sécurité…) et 106 tests d'intégration de bout en bout (HTTP → API → base de test). Définir `TEST_DATABASE_URL` pour les lancer sur PostgreSQL.
 - 🌍 `npm run i18n:check` vérifie que le français et l'anglais ont les mêmes clés et paramètres et que chaque code d'erreur du backend est traduit.
 - 🤖 La CI GitHub Actions (`.github/workflows/ci.yml`) exécute à chaque push / PR : black, ruff, pytest (SQLite **et** PostgreSQL), migrations + seed sur PostgreSQL, Prettier, ESLint, vérification i18n et build.
 

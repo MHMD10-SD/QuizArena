@@ -12,6 +12,7 @@ import {
   SkeletonCards,
 } from '../../components/ui';
 import { useApiData } from '../../hooks/useApiData';
+import { useDuplicateQuiz } from '../../hooks/useDuplicateQuiz';
 import { useI18n } from '../../hooks/useI18n';
 import { formatDuration, formatPoints } from '../../utils/format';
 import { buttonClass } from '../../utils/styles';
@@ -21,6 +22,7 @@ export function TeacherDashboard() {
   const navigate = useNavigate();
   const { data: quizzes, error, loading, reload } = useApiData(() => quizApi.list());
   const [creating, setCreating] = useState(false);
+  const { duplicate, copyingId, error: copyError } = useDuplicateQuiz();
 
   async function handleCreate(payload) {
     const quiz = await quizApi.create(payload);
@@ -51,6 +53,11 @@ export function TeacherDashboard() {
       )}
 
       {error && <ErrorAlert error={error} onRetry={reload} />}
+      {copyError && (
+        <div className="mb-4">
+          <ErrorAlert error={copyError} title={t('common.actionFailed')} />
+        </div>
+      )}
       {loading && !quizzes && <SkeletonCards />}
       {quizzes && quizzes.length === 0 && !creating && (
         <EmptyState
@@ -111,6 +118,14 @@ export function TeacherDashboard() {
                     {t(label)}
                   </Link>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => duplicate(quiz)}
+                  disabled={copyingId !== null}
+                  className="py-2 text-ink-700 underline-offset-4 hover:text-brand-700 hover:underline disabled:opacity-60"
+                >
+                  {t(copyingId === quiz.id ? 'editor.duplicating' : 'editor.duplicate')}
+                </button>
               </div>
             </Card>
           ))}

@@ -1,21 +1,22 @@
 # Guide de déploiement (offres 100 % gratuites, sans carte bancaire)
 
-Architecture : **Neon** (PostgreSQL) ← **Render** (API FastAPI) ← **Vercel** (frontend React).
+Architecture : **Supabase** (PostgreSQL) ← **Render** (API FastAPI) ← **Vercel** (frontend React).
 Ordre conseillé : base de données → backend → frontend → mise à jour du CORS.
 
-## 1. Base de données — Neon
+## 1. Base de données — Supabase
 
-1. Créer un compte sur <https://neon.tech> puis un projet (région Europe, ex. Frankfurt).
-2. Créer une base `quizarena`.
-3. Copier la **connection string** (onglet *Connection details*), de la forme :
-   `postgresql://USER:PASSWORD@ep-xxxx.eu-central-1.aws.neon.tech/quizarena?sslmode=require`
+1. Créer un compte sur <https://supabase.com> puis un projet (région *Central EU (Frankfurt)*, la même que Render).
+2. **Décocher « Enable Data API »** : sinon les tables, dont `users`, sont exposées par l'API publique de
+   Supabase. Le backend se connecte directement à PostgreSQL et n'en a pas besoin.
+3. *Connect → **Session pooler*** : copier la **connection string**, de la forme
+   `postgresql://postgres.PROJET:PASSWORD@aws-X-eu-central-1.pooler.supabase.com:5432/postgres`
 
-> **Supabase** (base utilisée en production) : créer un projet (région *Central EU (Frankfurt)*), **décocher
-> « Enable Data API »** (sinon les tables, dont `users`, sont exposées par l'API publique de Supabase ; le
-> backend se connecte directement à PostgreSQL et n'en a pas besoin), puis *Connect → **Session pooler***.
-> Ne pas prendre « Direct connection » : elle n'est joignable qu'en IPv6, que Render ne gère pas ; ni le
-> « Transaction pooler » (port 6543), incompatible avec les requêtes préparées de `psycopg`.
-> Le préfixe `postgres://` ou `postgresql://` est converti automatiquement vers le driver `psycopg`.
+Ne pas prendre « Direct connection » : elle n'est joignable qu'en IPv6, que Render ne gère pas ; ni le
+« Transaction pooler » (port 6543), incompatible avec les requêtes préparées de `psycopg`.
+Le préfixe `postgres://` ou `postgresql://` est converti automatiquement vers le driver `psycopg`.
+
+> **Alternative : Neon** (<https://neon.tech>), gratuit lui aussi : créer un projet et une base `quizarena`, puis
+> copier la connection string (onglet *Connection details*). Rien d'autre ne change.
 
 ## 2. Backend — Render
 
@@ -29,7 +30,7 @@ Ordre conseillé : base de données → backend → frontend → mise à jour du
 
 | Variable | Valeur | Obligatoire |
 |---|---|---|
-| `DATABASE_URL` | connection string Neon/Supabase | oui |
+| `DATABASE_URL` | connection string Supabase (ou Neon) | oui |
 | `JWT_SECRET_KEY` | chaîne aléatoire ≥ 32 caractères (`python -c "import secrets; print(secrets.token_urlsafe(48))"`) | oui |
 | `CORS_ORIGINS` | URL Vercel, ex. `https://quizarena.vercel.app` (plusieurs : séparées par des virgules, sans `/` final) | oui |
 | `PYTHON_VERSION` | `3.13.1` | oui |
@@ -52,8 +53,8 @@ Depuis votre machine (une seule fois) :
 
 ```bash
 cd backend
-# PowerShell : $env:DATABASE_URL="postgresql://...neon.tech/quizarena?sslmode=require"
-export DATABASE_URL="postgresql://...neon.tech/quizarena?sslmode=require"
+# PowerShell : $env:DATABASE_URL="postgresql://...pooler.supabase.com:5432/postgres"
+export DATABASE_URL="postgresql://...pooler.supabase.com:5432/postgres"
 export JWT_SECRET_KEY="n-importe-quelle-chaine-de-32-caracteres-minimum"
 alembic upgrade head
 python -m scripts.seed --no-admin   # sans le compte admin de démo (son mot de passe est public)
@@ -98,7 +99,6 @@ Cet administrateur peut ensuite donner le rôle d'enseignant depuis la page « U
 
 1. Mettre l'URL Vercel définitive dans `CORS_ORIGINS` sur Render (le service redémarre).
 2. Ouvrir l'URL Vercel, se connecter avec un compte de démonstration du README.
-3. Remplacer les liens et le badge CI dans `README.md` (`OWNER/REPO`).
 
 ## 5. Variante : tout héberger avec Docker
 

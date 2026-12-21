@@ -355,6 +355,12 @@ export const en = {
     tabQuestions: 'Questions',
     tabSettings: 'Settings',
     tabImport: 'Import',
+    duplicate: 'Duplicate',
+    duplicating: 'Copying…',
+    copySuffix: '(copy)',
+    copyTitle: 'Copy created',
+    copyBody:
+      'You are now editing the copy of “{title}”. It stays a draft, hidden from students, until you publish it.',
   },
   settings: {
     maxAttemptsHint:
@@ -460,6 +466,15 @@ export const en = {
     colStatus: 'Status',
     colScore: 'Score',
     viewCopy: 'View',
+    export: 'Export to CSV',
+    csvFile: 'results',
+    csvRank: 'Rank (best attempt)',
+    csvMax: 'Max score',
+    csvPercent: 'Score (%)',
+    csvCorrect: 'Correct answers',
+    csvWrong: 'Wrong answers',
+    csvUnanswered: 'Unanswered',
+    csvTime: 'Time taken',
   },
   tutor: {
     title: 'Discuss my results with the AI tutor',

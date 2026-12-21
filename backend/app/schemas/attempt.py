@@ -153,6 +153,13 @@ class ScoreStatsOut(BaseModel):
     pass_rate: float | None
 
 
+class QuizAttemptRow(AttemptSummary):
+    """One attempt in the teacher's results table and CSV export."""
+
+    time_taken_seconds: int | None  # None while the attempt is running
+    rank: int | None  # leaderboard rank, only on each student's best attempt
+
+
 class QuizStatsOut(BaseModel):
     quiz_id: int
     quiz_title: str
@@ -163,4 +170,4 @@ class QuizStatsOut(BaseModel):
     expired_count: int
     scores: ScoreStatsOut
     questions: list[QuestionStat]
-    attempts: list[AttemptSummary]
+    attempts: list[QuizAttemptRow]

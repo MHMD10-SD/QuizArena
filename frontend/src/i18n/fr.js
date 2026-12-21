@@ -355,6 +355,12 @@ export const fr = {
     tabQuestions: 'Questions',
     tabSettings: 'Paramètres',
     tabImport: 'Importer',
+    duplicate: 'Dupliquer',
+    duplicating: 'Copie…',
+    copySuffix: '(copie)',
+    copyTitle: 'Copie créée',
+    copyBody:
+      'Vous modifiez maintenant la copie de « {title} ». Elle reste un brouillon, invisible pour les étudiants, jusqu’à sa publication.',
   },
   settings: {
     maxAttemptsHint:
@@ -463,6 +469,15 @@ export const fr = {
     colStatus: 'Statut',
     colScore: 'Score',
     viewCopy: 'Copie',
+    export: 'Exporter en CSV',
+    csvFile: 'resultats',
+    csvRank: 'Rang (meilleure tentative)',
+    csvMax: 'Score max',
+    csvPercent: 'Score (%)',
+    csvCorrect: 'Bonnes réponses',
+    csvWrong: 'Mauvaises réponses',
+    csvUnanswered: 'Sans réponse',
+    csvTime: 'Temps passé',
   },
   tutor: {
     title: 'Discuter de mes résultats avec l’assistant IA',
