@@ -105,7 +105,8 @@ Cet administrateur peut ensuite donner le rôle d'enseignant depuis la page « U
 ### Connexion avec Google (facultatif, gratuit)
 
 1. Sur <https://console.cloud.google.com>, créer un projet, par exemple `QuizArena`.
-2. *Google Auth Platform → Get started* : nom de l'application, email de contact, audience **External**. Dans
+2. *Google Auth Platform → Get started* : nom de l'application, email de contact, audience **External**. Dans *Branding*,
+   donner la page d'accueil du site et sa page de confidentialité (`/privacy`), qui doit déjà être en ligne. Puis, dans
    *Audience*, cliquer sur **Publish app** : en mode « Testing », seuls les testeurs déclarés peuvent se connecter.
    L'application ne demande que le nom et l'email, Google n'exige donc pas de validation.
 3. *Clients → Create client → Web application*, puis dans **Authorized redirect URIs** ajouter exactement :

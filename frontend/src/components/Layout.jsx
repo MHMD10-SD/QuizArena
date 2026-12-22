@@ -68,6 +68,9 @@ function VisitorFooter() {
           <Link to="/register" className="hover:text-ink-900">
             {t('login.createAccount')}
           </Link>
+          <Link to="/privacy" className="hover:text-ink-900">
+            {t('privacy.title')}
+          </Link>
           <a href="https://github.com/MHMD10-SD/QuizArena" className="hover:text-ink-900">
             {t('nav.sourceCode')}
           </a>

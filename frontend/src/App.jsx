@@ -9,6 +9,7 @@ import { LeaderboardPage, LeaderboardsPage } from './pages/LeaderboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { MessagesPage } from './pages/MessagesPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
 import { AvailableQuizzesPage } from './pages/student/AvailableQuizzesPage';
@@ -36,6 +37,7 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
+        <Route path="privacy" element={<PrivacyPage />} />
 
         {/* Every role */}
         <Route

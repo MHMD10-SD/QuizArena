@@ -196,6 +196,43 @@ export const fr = {
     reload: 'Recharger la page',
     home: 'Retour à l’accueil',
   },
+  privacy: {
+    title: 'Confidentialité',
+    updated: 'Mise à jour le 22 décembre 2026',
+    intro:
+      'QuizArena est un projet étudiant de l’ESTIN, gratuit et sans publicité. Cette page explique quelles informations le site garde et à quoi elles servent.',
+    storedTitle: 'Ce que nous gardons',
+    storedAccount: 'Votre nom, votre email et votre rôle (étudiant, enseignant ou administrateur).',
+    storedPassword: 'Votre mot de passe, sous une forme que personne ne peut relire, même nous.',
+    storedResults: 'Les quiz que vous créez, vos réponses, vos scores et vos temps.',
+    storedMessages: 'Vos messages privés et vos questions à l’aide par IA.',
+    storedLog:
+      'Un journal des actions sensibles : changements de rôle, réinitialisations de mot de passe, suppressions de quiz.',
+    googleTitle: 'Connexion avec Google',
+    googleReceive:
+      'Si vous choisissez Google, nous recevons votre nom, votre email et l’identifiant de votre compte Google. Ils servent uniquement à vous connecter. Google transmet aussi le lien de votre photo de profil : nous ne le gardons pas.',
+    googleNever:
+      'Nous n’avons accès ni à votre mot de passe Google, ni à vos emails, à vos contacts ou à vos fichiers.',
+    visibleTitle: 'Qui voit quoi',
+    visibleRanking:
+      'Les utilisateurs connectés voient votre nom, votre score et votre temps dans les classements.',
+    visibleTeacher:
+      'L’enseignant d’un quiz voit les résultats de ses étudiants, et leurs questions à l’aide par IA pendant ce quiz.',
+    visibleMessages: 'Vos messages privés s’affichent seulement pour vous et votre correspondant.',
+    visibleEmail: 'Votre email s’affiche seulement pour vous et pour les administrateurs.',
+    servicesTitle: 'Services utilisés',
+    servicesHosting:
+      'Vercel héberge le site, Render le serveur et Supabase la base de données. Vos données ne sont ni vendues, ni utilisées pour de la publicité.',
+    servicesAi:
+      'Quand l’aide par IA est activée, vos questions, vos réponses et le contenu du quiz sont envoyés à Anthropic, sans votre nom ni votre email.',
+    deviceTitle: 'Sur votre appareil',
+    device:
+      'Votre navigateur garde votre session, votre langue et votre thème. Le site n’utilise ni cookie publicitaire, ni outil de mesure d’audience.',
+    deleteTitle: 'Modifier ou supprimer vos données',
+    deleteBody:
+      'Vous pouvez changer votre nom et votre mot de passe dans « Mon profil ». Pour faire supprimer votre compte et vos données, ouvrez une demande sur la page GitHub du projet, sans y écrire d’information personnelle.',
+    deleteLink: 'Ouvrir la page GitHub du projet',
+  },
   notFound: {
     title: 'Page introuvable',
     body: 'Cette page n’existe pas ou a été déplacée.',

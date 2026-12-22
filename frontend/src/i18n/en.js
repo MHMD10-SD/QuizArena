@@ -196,6 +196,40 @@ export const en = {
     reload: 'Reload the page',
     home: 'Back to home',
   },
+  privacy: {
+    title: 'Privacy',
+    updated: 'Updated on December 22, 2026',
+    intro:
+      'QuizArena is a student project from ESTIN, free and without ads. This page explains what information the site keeps and what it is used for.',
+    storedTitle: 'What we keep',
+    storedAccount: 'Your name, your email and your role (student, teacher or administrator).',
+    storedPassword: 'Your password, in a form nobody can read back, not even us.',
+    storedResults: 'The quizzes you create, your answers, your scores and your times.',
+    storedMessages: 'Your private messages and your questions to the AI help.',
+    storedLog: 'A log of sensitive actions: role changes, password resets, quiz deletions.',
+    googleTitle: 'Signing in with Google',
+    googleReceive:
+      'If you choose Google, we receive your name, your email and the identifier of your Google account. They are only used to sign you in. Google also sends the link to your profile picture: we do not keep it.',
+    googleNever: 'We have no access to your Google password, or to your emails, contacts or files.',
+    visibleTitle: 'Who sees what',
+    visibleRanking: 'Signed-in users see your name, score and time in the leaderboards.',
+    visibleTeacher:
+      'The teacher of a quiz sees their students’ results, and the questions they asked the AI help during that quiz.',
+    visibleMessages: 'Your private messages are only shown to you and the person you write to.',
+    visibleEmail: 'Your email is only shown to you and to administrators.',
+    servicesTitle: 'Services we use',
+    servicesHosting:
+      'Vercel hosts the site, Render the server and Supabase the database. Your data is not sold or used for advertising.',
+    servicesAi:
+      'When the AI help is turned on, your questions, your answers and the content of the quiz are sent to Anthropic, without your name or email.',
+    deviceTitle: 'On your device',
+    device:
+      'Your browser keeps your session, your language and your theme. The site uses no advertising cookies and no audience tracking.',
+    deleteTitle: 'Change or delete your data',
+    deleteBody:
+      'You can change your name and password in “My profile”. To have your account and data deleted, open a request on the project’s GitHub page, without writing any personal information in it.',
+    deleteLink: 'Open the project’s GitHub page',
+  },
   notFound: {
     title: 'Page not found',
     body: 'This page does not exist or has been moved.',
