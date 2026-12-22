@@ -32,8 +32,8 @@ export function AiChat({ texts, load, ask, suggestions, onClose }) {
 
   if (loading && !thread) {
     return (
-      <section className="flex items-center gap-3 rounded-3xl border border-ink-200 bg-white p-6 text-ink-500">
-        <Spinner className="h-5 w-5 text-brand-600" /> {t('common.loading')}
+      <section className="flex items-center gap-3 rounded-2xl border border-ink-200 bg-surface p-6 text-ink-500">
+        <Spinner className="h-5 w-5 text-link" /> {t('common.loading')}
       </section>
     );
   }
@@ -42,12 +42,12 @@ export function AiChat({ texts, load, ask, suggestions, onClose }) {
   return (
     <section
       aria-labelledby={`${texts}-title`}
-      className="overflow-hidden rounded-3xl border border-ink-200 bg-white"
+      className="overflow-hidden rounded-2xl border border-ink-200 bg-surface shadow-xs"
     >
-      <header className="flex items-center gap-3 bg-ink-900 px-5 py-4 text-white">
+      <header className="flex items-center gap-3 border-b border-ink-200 px-5 py-4">
         <span
           aria-hidden="true"
-          className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl bg-brand-600"
+          className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-lg bg-brand-100 text-accent"
         >
           <svg
             width="20"
@@ -63,10 +63,10 @@ export function AiChat({ texts, load, ask, suggestions, onClose }) {
           </svg>
         </span>
         <div className="min-w-0 flex-1">
-          <h2 id={`${texts}-title`} className="text-[17px] font-bold">
+          <h2 id={`${texts}-title`} className="leading-6 font-semibold text-ink-900">
             {t(`${texts}.title`)}
           </h2>
-          <p className="text-xs text-ink-300">
+          <p className="text-xs text-ink-500">
             {t(`${texts}.subtitle`)}
             {thread.enabled &&
               ` · ${t(`${texts}.remaining`, {
@@ -79,7 +79,7 @@ export function AiChat({ texts, load, ask, suggestions, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 rounded-lg px-2 py-1 text-sm font-semibold hover:bg-white/10"
+            className="shrink-0 rounded-lg px-2 py-1 text-sm font-medium text-ink-600 hover:bg-ink-100"
           >
             {t('common.close')}
           </button>
@@ -107,7 +107,7 @@ export function AiChat({ texts, load, ask, suggestions, onClose }) {
                       key={key}
                       type="button"
                       onClick={() => send(t(key))}
-                      className="min-h-9 rounded-full border border-brand-200 bg-brand-50 px-3 py-1.5 text-[13px] font-semibold text-brand-700 transition hover:bg-brand-100"
+                      className="min-h-9 rounded-full bg-brand-100 px-3 py-1.5 text-[13px] font-medium text-accent transition-colors hover:bg-brand-200"
                     >
                       {t(key)}
                     </button>
@@ -120,7 +120,7 @@ export function AiChat({ texts, load, ask, suggestions, onClose }) {
               <>
                 <ChatBubble mine text={pending} />
                 <div className="flex items-center gap-2 text-sm text-ink-500" role="status">
-                  <Spinner className="h-4 w-4 text-brand-600" /> {t(`${texts}.thinking`)}
+                  <Spinner className="h-4 w-4 text-link" /> {t(`${texts}.thinking`)}
                 </div>
               </>
             )}

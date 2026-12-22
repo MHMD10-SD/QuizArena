@@ -68,7 +68,7 @@ export function RegisterPage() {
 
   return (
     <AuthShell title={t('register.title')} tagline={t('register.tagline')}>
-      <p className="mb-5 rounded-xl bg-brand-50 px-3.5 py-3 text-sm text-ink-700">
+      <p className="mb-5 rounded-lg bg-brand-100 px-4 py-3 text-sm text-accent">
         {t('register.studentNote')}
       </p>
       <GoogleSignIn>
@@ -126,7 +126,7 @@ export function RegisterPage() {
       </GoogleSignIn>
       <p className="mt-4 text-center text-sm text-ink-500">
         {t('register.already')}{' '}
-        <Link to="/login" className="font-semibold text-brand-600 hover:underline">
+        <Link to="/login" className="font-medium text-link hover:underline">
           {t('register.login')}
         </Link>
       </p>

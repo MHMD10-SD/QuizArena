@@ -97,11 +97,18 @@ def expire_if_overdue(attempt: Attempt, now: datetime) -> bool:
 
 
 def sweep_overdue(
-    db: Session, now: datetime, *, quiz_id: int | None = None, student_id: int | None = None
+    db: Session,
+    now: datetime,
+    *,
+    quiz_id: int | None = None,
+    student_id: int | None = None,
+    owner_id: int | None = None,
 ) -> None:
     """Lazily close attempts whose time is over (no cron job needed)."""
     cutoff = now - timedelta(seconds=_margin())
-    ids = attempt_repo.list_overdue_ids(db, cutoff, quiz_id=quiz_id, student_id=student_id)
+    ids = attempt_repo.list_overdue_ids(
+        db, cutoff, quiz_id=quiz_id, student_id=student_id, owner_id=owner_id
+    )
     if not ids:
         return
     for attempt_id in ids:

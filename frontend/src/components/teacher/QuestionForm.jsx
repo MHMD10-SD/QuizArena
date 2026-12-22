@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useI18n } from '../../hooks/useI18n';
 import { answerKey, hasCode, wrapCode } from '../../utils/richText';
 import { inputClass } from '../../utils/styles';
+import { Icon } from '../Icon';
 import { RichText } from '../RichText';
 import { Button, ErrorAlert, Field } from '../ui';
 
@@ -129,7 +130,7 @@ export function QuestionForm({ question, onSubmit, onCancel }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-xl border border-brand-200 bg-brand-50/40 p-4"
+      className="space-y-5 rounded-2xl border border-ink-200 bg-surface p-5 shadow-xs ring-2 ring-brand-600/25 sm:p-6"
       noValidate
     >
       <ErrorAlert error={submitError} title={t('common.saveFailed')} />
@@ -195,7 +196,7 @@ export function QuestionForm({ question, onSubmit, onCancel }) {
       </div>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-medium text-ink-700">
+        <legend className="mb-2 text-sm font-medium text-ink-900">
           {t('questionForm.choicesLegend')}
         </legend>
         <div className="space-y-2">
@@ -207,12 +208,12 @@ export function QuestionForm({ question, onSubmit, onCancel }) {
                 aria-label={t('questionForm.correctAria', { letter: LETTERS[index] })}
                 checked={choice.is_correct}
                 onChange={() => setChoice(index, { is_correct: true })}
-                className="h-4 w-4 accent-emerald-600"
+                className="h-5 w-5 shrink-0 accent-brand-600"
               />
-              <span className="w-5 text-sm font-bold text-ink-500">{LETTERS[index]}</span>
+              <span className="w-5 text-sm font-medium text-ink-500">{LETTERS[index]}</span>
               <textarea
                 rows={rowsFor(choice.text, 1)}
-                className={inputClass}
+                className={`${inputClass} ${choice.is_correct ? '!border-good-strong !bg-good-soft !text-good' : ''}`}
                 value={choice.text}
                 aria-label={t('questionForm.choicePlaceholder', { letter: LETTERS[index] })}
                 onFocus={(event) => track(event, false, (text) => setChoice(index, { text }))}
@@ -226,14 +227,12 @@ export function QuestionForm({ question, onSubmit, onCancel }) {
                 disabled={form.choices.length <= MIN_CHOICES}
                 aria-label={t('questionForm.removeChoice', { letter: LETTERS[index] })}
               >
-                ✕
+                <Icon name="close" className="h-[18px] w-[18px]" />
               </Button>
             </div>
           ))}
         </div>
-        {errors.choices && (
-          <p className="mt-2 text-xs font-medium text-red-600">{t(errors.choices)}</p>
-        )}
+        {errors.choices && <p className="mt-2 text-xs font-medium text-bad">{t(errors.choices)}</p>}
         {form.choices.length < MAX_CHOICES && (
           <Button variant="ghost" size="sm" className="mt-2" onClick={addChoice}>
             {t('questionForm.addChoice')}
@@ -242,13 +241,13 @@ export function QuestionForm({ question, onSubmit, onCancel }) {
       </fieldset>
 
       {(hasCode(form.text) || form.choices.some((c) => hasCode(c.text))) && (
-        <div className="rounded-xl border border-ink-200 bg-white p-4">
-          <p className="text-xs font-bold text-ink-500">{t('questionForm.preview')}</p>
+        <div className="rounded-lg bg-ink-100 p-4">
+          <p className="text-xs font-medium text-ink-600">{t('questionForm.preview')}</p>
           <RichText text={form.text} className="mt-2 font-semibold" />
           <ul className="mt-2 space-y-1.5 text-sm">
             {form.choices.map((choice, index) => (
               <li key={index} className="flex gap-2">
-                <span className="font-bold text-ink-500">{LETTERS[index]}</span>
+                <span className="font-medium text-ink-600">{LETTERS[index]}</span>
                 <RichText text={choice.text} className="flex-1" />
               </li>
             ))}

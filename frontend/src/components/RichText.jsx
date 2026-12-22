@@ -12,7 +12,7 @@ export function RichText({ text, className = '' }) {
           return (
             <code
               key={index}
-              className="my-2 block overflow-x-auto rounded-xl bg-ink-900 px-4 py-3 text-left font-mono text-sm leading-relaxed font-normal tracking-normal whitespace-pre text-ink-50"
+              className="my-2 block overflow-x-auto rounded-lg bg-code px-4 py-3 text-left font-mono text-sm leading-relaxed font-normal tracking-normal whitespace-pre text-code-ink"
             >
               {part.value}
             </code>

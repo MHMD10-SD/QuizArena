@@ -2,13 +2,20 @@ import { useEffect, useState } from 'react';
 import { adminApi } from '../../api/endpoints';
 import {
   Alert,
+  Avatar,
   Badge,
   Button,
+  Card,
   EmptyState,
   ErrorAlert,
   LoadingBlock,
   PageHeader,
+  SectionTitle,
+  Segmented,
   StatCard,
+  TableCard,
+  TableHead,
+  cellClass,
 } from '../../components/ui';
 import { useApiData } from '../../hooks/useApiData';
 import { useAuth } from '../../hooks/useAuth';
@@ -56,20 +63,19 @@ function AuditFeed({ refreshKey }) {
   }
 
   return (
-    <section aria-labelledby="activity-title" className="mt-10">
-      <h2 id="activity-title" className="text-[22px] font-bold">
-        {t('admin.activityTitle')}
-      </h2>
-      <p className="mt-1 text-sm text-ink-500">{t('admin.activitySubtitle')}</p>
+    <section aria-labelledby="activity-title" className="mt-8">
+      <SectionTitle
+        id="activity-title"
+        title={t('admin.activityTitle')}
+        subtitle={t('admin.activitySubtitle')}
+      />
       <div className="mt-4">
         {error && <ErrorAlert error={error} onRetry={reload} />}
         {events && events.length === 0 && (
-          <p className="rounded-2xl border border-ink-200 bg-white p-5 text-sm text-ink-500">
-            {t('admin.activityEmpty')}
-          </p>
+          <Card className="p-5 text-sm text-ink-500">{t('admin.activityEmpty')}</Card>
         )}
         {events && events.length > 0 && (
-          <ol className="divide-y divide-ink-100 rounded-[20px] border border-ink-200 bg-white">
+          <Card as="ol" className="divide-y divide-ink-200">
             {events.map((event) => (
               <li
                 key={event.id}
@@ -84,7 +90,7 @@ function AuditFeed({ refreshKey }) {
                 </span>
               </li>
             ))}
-          </ol>
+          </Card>
         )}
       </div>
     </section>
@@ -106,10 +112,10 @@ function TemporaryPassword({ name, password, onClose }) {
   }
 
   return (
-    <div className="mb-4 rounded-2xl border border-gold-200 bg-gold-50 p-5" role="status">
-      <p className="font-bold text-gold-900">{t('admin.temporaryTitle', { name })}</p>
+    <div className="mb-6 rounded-xl bg-warn-soft p-5 text-warn" role="status">
+      <p className="font-semibold">{t('admin.temporaryTitle', { name })}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2.5">
-        <code className="rounded-xl bg-white px-4 py-2.5 font-mono text-lg font-bold tracking-wide text-ink-900 ring-1 ring-gold-200 select-all">
+        <code className="rounded-lg bg-surface px-4 py-2 font-mono text-lg font-semibold tracking-wide text-ink-900 select-all">
           {password}
         </code>
         <Button size="sm" variant="secondary" onClick={copy}>
@@ -119,10 +125,8 @@ function TemporaryPassword({ name, password, onClose }) {
           {t('admin.temporaryDone')}
         </Button>
       </div>
-      {copied === false && (
-        <p className="mt-2 text-sm font-semibold text-gold-900">{t('admin.copyFailed')}</p>
-      )}
-      <p className="mt-3 text-sm leading-relaxed text-[#5A3A10]">{t('admin.temporaryBody')}</p>
+      {copied === false && <p className="mt-2 text-sm font-semibold">{t('admin.copyFailed')}</p>}
+      <p className="mt-3 text-sm leading-relaxed">{t('admin.temporaryBody')}</p>
     </div>
   );
 }
@@ -209,11 +213,7 @@ export function AdminUsersPage() {
 
   return (
     <>
-      <PageHeader
-        eyebrow={t('admin.eyebrow')}
-        title={t('admin.title')}
-        subtitle={t('admin.subtitle')}
-      />
+      <PageHeader title={t('admin.title')} subtitle={t('admin.subtitle')} />
 
       {temporary && (
         <TemporaryPassword
@@ -224,21 +224,20 @@ export function AdminUsersPage() {
       )}
 
       {data && (
-        <div className="mb-7 grid grid-cols-3 gap-2.5 sm:gap-3.5">
-          <StatCard label={t('admin.countStudents')} value={data.counts.student} />
-          <StatCard label={t('admin.countTeachers')} value={data.counts.teacher} />
+        <div className="mb-6 grid grid-cols-3 gap-3 sm:gap-4">
+          <StatCard icon="groups" label={t('admin.countStudents')} value={data.counts.student} />
+          <StatCard icon="board" label={t('admin.countTeachers')} value={data.counts.teacher} />
           <StatCard
-            tone="dark"
+            icon="manageAccounts"
             label={t('admin.countAdmins')}
             value={data.counts.admin}
-            valueClassName="text-gold-400"
           />
         </div>
       )}
 
       <div className="mb-5 flex flex-wrap items-end gap-4">
         <div className="min-w-0 flex-[1_1_280px]">
-          <label htmlFor="user-search" className="mb-1.5 block text-sm font-semibold text-ink-700">
+          <label htmlFor="user-search" className="mb-1.5 block text-sm font-medium text-ink-900">
             {t('admin.searchLabel')}
           </label>
           <input
@@ -251,27 +250,16 @@ export function AdminUsersPage() {
             className={inputClass}
           />
         </div>
-        <div
+        <Segmented
           role="group"
-          aria-label={t('admin.filterLabel')}
-          className="flex flex-wrap gap-1.5 rounded-[14px] bg-ink-200/70 p-[5px]"
-        >
-          {FILTERS.map((value) => (
-            <button
-              key={value || 'all'}
-              type="button"
-              aria-pressed={role === value}
-              onClick={() => setRole(value)}
-              className={`min-h-10 rounded-[10px] px-4 text-sm transition ${
-                role === value
-                  ? 'bg-white font-bold text-ink-900 shadow-sm'
-                  : 'font-semibold text-ink-600 hover:text-ink-900'
-              }`}
-            >
-              {value ? t(`roles.${value}Plural`) : t('common.all')}
-            </button>
-          ))}
-        </div>
+          label={t('admin.filterLabel')}
+          value={role}
+          onChange={setRole}
+          items={FILTERS.map((value) => ({
+            id: value,
+            label: value ? t(`roles.${value}Plural`) : t('common.all'),
+          }))}
+        />
       </div>
 
       {notice && (
@@ -284,90 +272,86 @@ export function AdminUsersPage() {
       {data && data.users.length === 0 && <EmptyState title={t('admin.empty')} />}
 
       {data && data.users.length > 0 && (
-        <div className="overflow-x-auto rounded-[20px] border border-ink-200 bg-white">
-          <table className="min-w-full divide-y divide-ink-200 text-sm">
-            <thead className="bg-ink-50 text-left text-xs font-semibold text-ink-500">
-              <tr>
-                <th className="px-4 py-3">{t('admin.colUser')}</th>
-                <th className="px-4 py-3">{t('admin.colRole')}</th>
-                <th className="hidden px-4 py-3 text-right md:table-cell">
-                  {t('admin.colActivity')}
-                </th>
-                <th className="hidden px-4 py-3 lg:table-cell">{t('admin.colJoined')}</th>
-                <th className="px-4 py-3 text-right">
-                  <span className="sr-only">{t('admin.colAction')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-ink-100">
-              {data.users.map((u) => {
-                const isMe = u.id === me.id;
-                return (
-                  <tr key={u.id} className="hover:bg-ink-50">
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-ink-900">
-                        {u.full_name}
-                        {isMe && (
-                          <span className="ml-1.5 text-xs text-brand-700">{t('common.you')}</span>
-                        )}
-                      </p>
-                      <p className="text-xs break-all text-ink-500">{u.email}</p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge color={ROLE_COLORS[u.role]}>{t(`roles.${u.role}`)}</Badge>
-                      {u.must_change_password && (
-                        <p className="mt-1 text-xs text-gold-800">{t('admin.temporaryPending')}</p>
-                      )}
-                    </td>
-                    <td className="hidden px-4 py-3 text-right text-ink-600 md:table-cell">
-                      {u.role === 'teacher'
-                        ? t('admin.quizzesOwned', { count: u.quiz_count })
-                        : t('admin.attemptsTaken', { count: u.attempt_count })}
-                    </td>
-                    <td className="hidden px-4 py-3 text-ink-600 lg:table-cell">
-                      {formatDate(u.created_at)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex flex-wrap items-center justify-end gap-2">
-                        {u.role !== 'admin' && (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            disabled={busyId === u.id}
-                            aria-label={t('admin.resetPasswordFor', { name: u.full_name })}
-                            onClick={() => resetPassword(u)}
-                          >
-                            {t('admin.resetPassword')}
-                          </Button>
-                        )}
-                        {u.role === 'admin' ? (
-                          <span className="text-xs text-ink-500">{t('admin.adminLocked')}</span>
-                        ) : u.role === 'student' ? (
-                          <Button
-                            size="sm"
-                            loading={busyId === u.id}
-                            onClick={() => changeRole(u, 'teacher')}
-                          >
-                            {t('admin.makeTeacher')}
-                          </Button>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            loading={busyId === u.id}
-                            onClick={() => changeRole(u, 'student')}
-                          >
-                            {t('admin.makeStudent')}
-                          </Button>
-                        )}
+        <TableCard>
+          <TableHead
+            columns={[
+              t('admin.colUser'),
+              t('admin.colRole'),
+              { label: t('admin.colActivity'), className: 'text-right max-md:hidden' },
+              { label: t('admin.colJoined'), className: 'max-2xl:hidden' },
+              { label: t('admin.colAction'), hidden: true },
+            ]}
+          />
+          <tbody className="divide-y divide-ink-200">
+            {data.users.map((u) => {
+              const isMe = u.id === me.id;
+              return (
+                <tr key={u.id}>
+                  <td className={cellClass}>
+                    <div className="flex items-center gap-3">
+                      <Avatar name={u.full_name} className="h-8 w-8 text-xs max-sm:hidden" />
+                      <div className="min-w-0">
+                        <p className="font-medium text-ink-900">
+                          {u.full_name} {isMe && t('common.you')}
+                        </p>
+                        <p className="text-xs break-all text-ink-500">{u.email}</p>
                       </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                    </div>
+                  </td>
+                  <td className={cellClass}>
+                    <Badge color={ROLE_COLORS[u.role]}>{t(`roles.${u.role}`)}</Badge>
+                    {u.must_change_password && (
+                      <p className="mt-1 text-xs text-warn">{t('admin.temporaryPending')}</p>
+                    )}
+                  </td>
+                  <td className={`${cellClass} text-right text-ink-500 max-md:hidden`}>
+                    {u.role === 'teacher'
+                      ? t('admin.quizzesOwned', { count: u.quiz_count })
+                      : t('admin.attemptsTaken', { count: u.attempt_count })}
+                  </td>
+                  <td className={`${cellClass} whitespace-nowrap text-ink-500 max-2xl:hidden`}>
+                    {formatDate(u.created_at)}
+                  </td>
+                  <td className={`${cellClass} text-right`}>
+                    <div className="flex items-center justify-end gap-2 max-sm:flex-col max-sm:items-end">
+                      {u.role !== 'admin' && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={busyId === u.id}
+                          aria-label={t('admin.resetPasswordFor', { name: u.full_name })}
+                          onClick={() => resetPassword(u)}
+                        >
+                          {t('admin.resetPassword')}
+                        </Button>
+                      )}
+                      {u.role === 'admin' ? (
+                        <span className="text-xs text-ink-500">{t('admin.adminLocked')}</span>
+                      ) : u.role === 'student' ? (
+                        <Button
+                          size="sm"
+                          loading={busyId === u.id}
+                          onClick={() => changeRole(u, 'teacher')}
+                        >
+                          {t('admin.makeTeacher')}
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          loading={busyId === u.id}
+                          onClick={() => changeRole(u, 'student')}
+                        >
+                          {t('admin.makeStudent')}
+                        </Button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </TableCard>
       )}
       <p className="mt-4 text-xs text-ink-500">{t('admin.footnote')}</p>
       <AuditFeed refreshKey={auditKey} />

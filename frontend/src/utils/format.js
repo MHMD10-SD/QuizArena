@@ -10,6 +10,8 @@ function buildFormatters(lang) {
     number: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }),
     percent: new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }),
     date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }),
+    time: new Intl.DateTimeFormat(locale, { timeStyle: 'short' }),
+    day: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }),
   };
 }
 
@@ -37,6 +39,13 @@ export function formatPercent(ratio) {
 export function formatDate(value) {
   if (!value) return '—';
   return formatters.date.format(new Date(value));
+}
+
+/** Short form for lists: the time today, otherwise the day. */
+export function formatDay(value, now = new Date()) {
+  const date = new Date(value);
+  const today = date.toDateString() === now.toDateString();
+  return (today ? formatters.time : formatters.day).format(date);
 }
 
 /** 125 -> "2 min 05 s", 600 -> "10 min", 3600 -> "1 h", 5400 -> "1 h 30 min" */

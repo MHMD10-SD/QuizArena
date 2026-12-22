@@ -1,9 +1,23 @@
+import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { attemptApi, quizApi } from '../api/endpoints';
 import { HelpTranscript } from '../components/HelpChat';
+import { Icon } from '../components/Icon';
+import { MiniLeaderboard } from '../components/MiniLeaderboard';
 import { RichText } from '../components/RichText';
 import { TutorChat } from '../components/TutorChat';
-import { Alert, Badge, ErrorAlert, LoadingBlock, StatCard } from '../components/ui';
+import {
+  Alert,
+  Badge,
+  Card,
+  ErrorAlert,
+  LoadingBlock,
+  PageHeader,
+  ProgressBar,
+  SectionTitle,
+  Segmented,
+  StatCard,
+} from '../components/ui';
 import { useApiData } from '../hooks/useApiData';
 import { useAuth } from '../hooks/useAuth';
 import { useI18n } from '../hooks/useI18n';
@@ -14,47 +28,20 @@ import {
   formatPercent,
   formatPoints,
 } from '../utils/format';
-import { DIFFICULTY_COLORS, buttonClass } from '../utils/styles';
+import { ratioOf } from '../utils/results';
+import { DIFFICULTY_COLORS, STATUS_COLORS, buttonClass, rateTone } from '../utils/styles';
 
 const LETTERS = 'ABCDEF';
-const RING = 2 * Math.PI * 62;
 
-function ScoreRing({ ratio, label }) {
-  return (
-    <svg
-      width="148"
-      height="148"
-      viewBox="0 0 148 148"
-      role="img"
-      aria-label={label}
-      className="shrink-0"
-    >
-      <circle cx="74" cy="74" r="62" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="14" />
-      <circle
-        cx="74"
-        cy="74"
-        r="62"
-        fill="none"
-        stroke="#FFB020"
-        strokeWidth="14"
-        strokeLinecap="round"
-        strokeDasharray={RING}
-        strokeDashoffset={RING * (1 - ratio)}
-        transform="rotate(-90 74 74)"
-      />
-      <text
-        x="74"
-        y="84"
-        textAnchor="middle"
-        fill="#FFFFFF"
-        fontFamily="Space Grotesk, sans-serif"
-        fontSize="32"
-        fontWeight="700"
-      >
-        {formatPercent(ratio)}
-      </text>
-    </svg>
-  );
+const OUTCOMES = {
+  correct: { color: 'green', icon: 'checkCircle', label: 'result.isCorrect' },
+  wrong: { color: 'red', icon: 'cancel', label: 'result.isWrong' },
+  unanswered: { color: 'slate', label: 'result.isUnanswered' },
+};
+
+function outcomeOf(item) {
+  if (item.is_correct === null) return 'unanswered';
+  return item.is_correct ? 'correct' : 'wrong';
 }
 
 /** Shown instead of the review while the student can still retry (the API sends no answers). */
@@ -62,9 +49,11 @@ function LockedReview({ result }) {
   const { t } = useI18n();
   const left = result.attempts_left ?? 0;
   return (
-    <div className="rounded-[20px] border border-gold-200 bg-gold-50 p-6">
-      <h3 className="text-lg font-bold text-gold-900">{t('result.lockedTitle')}</h3>
-      <p className="mt-2 text-[15px] leading-relaxed text-[#5A3A10]">
+    <div className="rounded-xl bg-warn-soft p-6 text-warn">
+      <h3 className="flex items-center gap-2 text-lg font-semibold">
+        <Icon name="lock" /> {t('result.lockedTitle')}
+      </h3>
+      <p className="mt-2 text-sm leading-relaxed">
         {left > 0 ? t('result.lockedBody', { count: left }) : t('result.lockedRunning')}
       </p>
       <Link to={`/quizzes/${result.quiz_id}/start`} className={`mt-5 ${buttonClass('primary')}`}>
@@ -74,35 +63,118 @@ function LockedReview({ result }) {
   );
 }
 
-function MiniLeaderboard({ board, title }) {
+/** One choice of the review: green for the right one, red for a wrong pick. */
+function ReviewChoice({ letter, choice }) {
   const { t } = useI18n();
-  if (!board || board.entries.length === 0) return null;
+  let style = 'bg-ink-50 text-ink-700';
+  if (choice.is_correct) style = 'bg-good-soft text-good';
+  else if (choice.selected) style = 'bg-bad-soft text-bad';
+  const labels = [
+    choice.selected && t('result.yourAnswer'),
+    choice.is_correct && t('result.correctAnswerLabel'),
+  ].filter(Boolean);
   return (
-    <section
-      aria-labelledby="board-title"
-      className="rounded-[20px] border border-ink-200 bg-white p-5"
+    <li className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm ${style}`}>
+      <span className="min-w-0 flex-1">
+        {labels.length > 0 && (
+          <span className="mb-0.5 block text-xs font-medium">{labels.join(' · ')}</span>
+        )}
+        <span className="flex gap-2">
+          <span className="font-medium">{letter}.</span>
+          <RichText text={choice.text} className="flex-1" />
+        </span>
+      </span>
+      {choice.is_correct && <Icon name="checkCircle" />}
+      {choice.selected && !choice.is_correct && <Icon name="cancel" />}
+    </li>
+  );
+}
+
+function ReviewItem({ item }) {
+  const { t } = useI18n();
+  const outcome = outcomeOf(item);
+  const { color, icon, label } = OUTCOMES[outcome];
+  return (
+    <Card
+      as="article"
+      className={`rounded-2xl p-5 sm:p-6 ${outcome === 'wrong' ? 'border-bad-strong/60' : ''}`}
     >
-      <h2 id="board-title" className="text-[17px] font-bold">
-        {title}
-      </h2>
-      <ol className="mt-3 flex flex-col gap-1.5">
-        {board.entries.slice(0, 5).map((entry) => (
-          <li
-            key={entry.attempt_id}
-            className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${entry.is_me ? 'bg-gold-50' : ''}`}
-          >
-            <span
-              className={`w-8 font-display font-bold ${entry.is_me ? 'text-gold-800' : 'text-ink-500'}`}
-            >
-              #{entry.rank}
-            </span>
-            <span className={`min-w-0 flex-1 truncate ${entry.is_me ? 'font-bold' : ''}`}>
-              {entry.student_name} {entry.is_me && t('common.you')}
-            </span>
-            <span className="font-display font-bold tabular-nums">{formatNumber(entry.score)}</span>
-          </li>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Badge color={color} icon={icon}>
+            {t(label)}
+          </Badge>
+          <span className="text-xs font-medium text-ink-500">
+            {t('result.question', { n: item.position })}
+          </span>
+          <Badge color={DIFFICULTY_COLORS[item.difficulty]}>
+            {t(`difficulty.${item.difficulty}`)}
+          </Badge>
+        </div>
+        <span
+          className={`text-sm font-medium ${
+            { correct: 'text-good', wrong: 'text-bad', unanswered: 'text-ink-500' }[outcome]
+          }`}
+        >
+          {t('result.itemPoints', {
+            points: formatPoints(item.points_awarded),
+            count: Math.abs(item.points_awarded),
+          })}
+        </span>
+      </div>
+      <h3 className="mt-3.5 leading-6 font-semibold text-ink-900">
+        <RichText text={item.text} />
+      </h3>
+      <ul className="mt-3.5 grid gap-2.5 sm:grid-cols-2">
+        {item.choices.map((choice, index) => (
+          <ReviewChoice key={choice.id} letter={LETTERS[index]} choice={choice} />
         ))}
-      </ol>
+      </ul>
+      {item.explanation && (
+        <div className="mt-3.5 rounded-lg bg-ink-100 px-4 py-3 text-sm leading-relaxed text-ink-900">
+          <strong className="font-medium">{t('result.explanation')}</strong>
+          <RichText text={item.explanation} />
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function Review({ result }) {
+  const { t } = useI18n();
+  const [filter, setFilter] = useState('all');
+  const count = (outcome) => result.items.filter((item) => outcomeOf(item) === outcome).length;
+  const filters = [
+    { id: 'all', label: `${t('common.all')} (${result.items.length})` },
+    ...Object.entries(OUTCOMES).map(([id, { label }]) => ({
+      id,
+      label: `${t(label)} (${count(id)})`,
+    })),
+  ].filter((item) => item.id === 'all' || count(item.id) > 0);
+
+  return (
+    <section aria-labelledby="review-title" className="flex min-w-0 flex-col gap-4">
+      <SectionTitle
+        id="review-title"
+        title={t('result.details')}
+        subtitle={result.correction_available ? t('result.detailsBody') : undefined}
+      >
+        {result.correction_available && (
+          <Segmented
+            role="group"
+            label={t('result.filterLabel')}
+            items={filters}
+            value={filter}
+            onChange={setFilter}
+          />
+        )}
+      </SectionTitle>
+      {!result.correction_available && <LockedReview result={result} />}
+      {result.items
+        .filter((item) => filter === 'all' || outcomeOf(item) === filter)
+        .map((item) => (
+          <ReviewItem key={item.question_id} item={item} />
+        ))}
     </section>
   );
 }
@@ -139,84 +211,40 @@ export function AttemptResultPage() {
   }
   if (error) return <ErrorAlert error={error} onRetry={reload} />;
 
-  const ratio = result.max_score > 0 ? Math.max(0, result.score) / result.max_score : 0;
+  const ratio = ratioOf(result);
   const isStudent = user.role === 'student';
-  const backLink = isStudent
-    ? { to: '/student/attempts', label: t('result.backStudent') }
-    : { to: `/teacher/quizzes/${result.quiz_id}/stats`, label: t('result.backTeacher') };
-  const myEntry = board?.entries.find((entry) => entry.attempt_id === result.attempt_id);
-
-  function outcome(item) {
-    if (item.is_correct === null) return { color: 'slate', label: t('result.isUnanswered') };
-    return item.is_correct
-      ? { color: 'green', label: t('result.isCorrect') }
-      : { color: 'red', label: t('result.isWrong') };
-  }
+  const back = isStudent
+    ? { to: '/student/attempts', label: t('nav.myResults') }
+    : { to: `/teacher/quizzes/${result.quiz_id}/stats`, label: t('common.statistics') };
+  const entry = board?.entries.find((row) => row.attempt_id === result.attempt_id);
+  const graded = result.correct_count + result.wrong_count + result.unanswered_count;
 
   return (
     <>
-      {/* Scoreboard band */}
-      <section className="band -mt-[33px] bg-ink-900 pt-7 pb-10 text-white sm:-mt-[41px]">
-        <Link to={backLink.to} className="text-sm font-semibold text-ink-300 hover:text-white">
-          {backLink.label}
+      <nav
+        aria-label={t('nav.breadcrumb')}
+        className="mb-2 flex flex-wrap items-center gap-1.5 text-xs font-medium text-ink-500"
+      >
+        <Link to={back.to} className="hover:text-ink-900 hover:underline">
+          {back.label}
         </Link>
-        <div className="mt-5 flex flex-wrap items-center gap-8">
-          <ScoreRing
-            ratio={ratio}
-            label={t('result.scoreAria', { percent: formatPercent(ratio) })}
-          />
-          <div className="min-w-0 flex-[1_1_300px]">
-            <p className="text-[13px] font-bold text-gold-400">
-              {t(`status.${result.status}`)} · {formatDate(result.started_at)}
-            </p>
-            <h1 className="mt-2 text-3xl leading-tight font-bold sm:text-[40px]">
-              {result.quiz_title}
-            </h1>
-            {!isStudent && <p className="mt-1 text-ink-300">{result.student_name}</p>}
-            <p className="mt-3 font-display text-5xl leading-none font-bold tabular-nums sm:text-[56px]">
-              {formatNumber(result.score)}
-              <span className="text-2xl text-ink-400 sm:text-[26px]">
-                {' '}
-                / {formatNumber(result.max_score)}
-              </span>
-            </p>
-          </div>
-          <div className="grid flex-[0_1_380px] grid-cols-2 gap-2.5">
-            <StatCard
-              tone="glass"
-              label={t('result.correct')}
-              value={result.correct_count}
-              valueClassName="text-[#5CE0A8]"
-            />
-            <StatCard
-              tone="glass"
-              label={t('result.wrong')}
-              value={result.wrong_count}
-              valueClassName="text-[#FF8A99]"
-            />
-            <StatCard
-              tone="glass"
-              label={t('result.time')}
-              value={formatDuration(result.time_taken_seconds)}
-            />
-            {myEntry ? (
-              <StatCard
-                tone="gold"
-                label={t('common.leaderboard')}
-                value={t('result.rankOf', { rank: myEntry.rank, total: board.entries.length })}
-              />
-            ) : (
-              <StatCard
-                tone="glass"
-                label={t('result.unanswered')}
-                value={result.unanswered_count}
-              />
-            )}
-          </div>
-        </div>
-      </section>
+        <Icon name="chevronRight" className="h-4 w-4" />
+        <span>{result.quiz_title}</span>
+      </nav>
+      <PageHeader
+        title={result.quiz_title}
+        subtitle={[!isStudent && result.student_name, formatDate(result.started_at)]
+          .filter(Boolean)
+          .join(' · ')}
+        actions={
+          <Link to={`/quizzes/${result.quiz_id}/leaderboard`} className={buttonClass('secondary')}>
+            <Icon name="leaderboard" />
+            {t('result.viewLeaderboard')}
+          </Link>
+        }
+      />
 
-      <div className="mt-6 space-y-3">
+      <div className="space-y-3 [&:not(:empty)]:mb-6">
         {location.state?.expired && (
           <Alert variant="warning" title={t('result.expiredTitle')}>
             {t('result.expiredBody')}
@@ -225,95 +253,72 @@ export function AttemptResultPage() {
         {location.state?.automatic && <Alert variant="info">{t('result.automatic')}</Alert>}
       </div>
 
-      <div className="mt-8 flex flex-wrap items-start gap-7">
-        <section
-          aria-labelledby="review-title"
-          className="flex min-w-0 flex-[999_1_520px] flex-col gap-4"
-        >
-          <h2 id="review-title" className="text-[22px] font-bold">
-            {t('result.details')}
-          </h2>
-          {!result.correction_available && <LockedReview result={result} />}
-          {result.items.map((item) => {
-            const { color, label } = outcome(item);
-            return (
-              <article
-                key={item.question_id}
-                className="rounded-[20px] border border-ink-200 bg-white p-6"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[13px] font-bold text-ink-500">
-                    {t('result.question', { n: item.position })} ·{' '}
-                    {t(`difficulty.${item.difficulty}`)}
-                  </p>
-                  <Badge color={color}>
-                    {label} · {formatPoints(item.points_awarded)}
-                  </Badge>
-                </div>
-                <RichText text={item.text} className="mt-2.5 text-lg font-semibold" />
-                <ul className="mt-3.5 flex flex-col gap-2">
-                  {item.choices.map((choice, index) => {
-                    let style = 'border border-ink-200 text-ink-700';
-                    if (choice.is_correct) style = 'border-2 border-[#12A06E] bg-[#EFFBF5]';
-                    else if (choice.selected) style = 'border-2 border-[#E0384B] bg-[#FFF3F4]';
-                    return (
-                      <li
-                        key={choice.id}
-                        className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm ${style}`}
-                      >
-                        <strong className="font-display">{LETTERS[index]}</strong>
-                        <RichText text={choice.text} className="flex-1" />
-                        {choice.selected && (
-                          <span
-                            className={`text-xs font-bold ${choice.is_correct ? 'text-[#0B6B49]' : 'text-[#A01B2C]'}`}
-                          >
-                            {t('result.yourAnswer')}
-                          </span>
-                        )}
-                        {choice.is_correct && (
-                          <span className="text-xs font-bold text-[#0B6B49]">
-                            {!choice.selected && t('result.correctAnswerLabel')} ✓
-                          </span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-                {item.explanation && (
-                  <div className="mt-3.5 rounded-xl bg-brand-50 px-3.5 py-3 text-sm leading-relaxed text-ink-800">
-                    <RichText text={item.explanation} />
-                  </div>
-                )}
-              </article>
-            );
-          })}
-        </section>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <Card className="flex flex-col rounded-2xl p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <Badge color={STATUS_COLORS[result.status]}>{t(`status.${result.status}`)}</Badge>
+            {entry && (
+              <span className="text-xs font-medium text-ink-500">
+                {t('result.rankOf', { rank: entry.rank, total: board.entries.length })}
+              </span>
+            )}
+          </div>
+          <div className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-1">
+            <p className="text-5xl leading-14 font-bold tracking-tight text-ink-900 tabular-nums">
+              {formatPercent(ratio)}
+            </p>
+            <p className="pb-1.5 text-sm text-ink-500">
+              {t('result.pointsEarned', {
+                score: formatNumber(result.score),
+                max: formatNumber(result.max_score),
+              })}
+            </p>
+          </div>
+          <ProgressBar share={ratio} color={rateTone(ratio)} className="mt-4 h-2.5" />
+        </Card>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <StatCard
+            label={t('result.correct')}
+            value={result.correct_count}
+            valueClassName="text-good"
+            hint={t('result.outOf', { total: graded })}
+          />
+          <StatCard
+            label={t('result.wrong')}
+            value={result.wrong_count}
+            valueClassName={result.wrong_count > 0 ? 'text-bad' : ''}
+          />
+          <StatCard label={t('result.unanswered')} value={result.unanswered_count} />
+          <StatCard
+            label={t('result.time')}
+            value={formatDuration(result.time_taken_seconds)}
+            valueClassName="text-ink-900 !text-lg"
+          />
+        </div>
+      </div>
 
-        <aside className="flex min-w-0 flex-[1_1_380px] flex-col gap-5">
+      <div className="mt-8 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_336px]">
+        <Review key={result.attempt_id} result={result} />
+        <aside className="flex min-w-0 flex-col gap-6">
           {isStudent && result.correction_available && <TutorChat attemptId={result.attempt_id} />}
           {!isStudent && <HelpTranscript attemptId={result.attempt_id} />}
-          <section className="rounded-[20px] border border-ink-200 bg-white p-5">
-            <h2 className="text-[17px] font-bold">
+          <Card as="section">
+            <h2 className="leading-6 font-semibold text-ink-900">
               {t(isStudent ? 'result.askTeacher' : 'result.talkToStudent')}
             </h2>
-            <p className="mt-1 text-sm text-ink-600">
+            <p className="text-sm text-ink-500">
               {isStudent ? result.teacher_name : result.student_name}
             </p>
             <Link
               to={`/messages/${isStudent ? result.teacher_id : result.student_id}`}
               state={{ quiz: { id: result.quiz_id, title: result.quiz_title } }}
-              className={`mt-3 ${buttonClass('secondary')}`}
+              className={`mt-4 ${buttonClass('secondary')}`}
             >
+              <Icon name="chat" />
               {t('result.sendMessage')}
             </Link>
-          </section>
-          <MiniLeaderboard board={board} title={t('common.leaderboard')} />
-          <Link
-            to={`/quizzes/${result.quiz_id}/leaderboard`}
-            className="text-sm font-semibold text-brand-700 hover:underline"
-          >
-            {t('result.viewLeaderboard')} →
-          </Link>
+          </Card>
+          <MiniLeaderboard board={board} />
         </aside>
       </div>
     </>

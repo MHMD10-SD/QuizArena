@@ -85,7 +85,7 @@ export function LoginPage() {
       </GoogleSignIn>
       <p className="mt-2 text-center text-sm text-ink-500">
         {t('login.noAccount')}{' '}
-        <Link to="/register" className="font-semibold text-brand-600 hover:underline">
+        <Link to="/register" className="font-medium text-link hover:underline">
           {t('login.createAccount')}
         </Link>
       </p>

@@ -1,16 +1,169 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { DemoRound } from '../components/home/DemoRound';
+import { Icon } from '../components/Icon';
+import { Badge, Card, ProgressBar, Segmented } from '../components/ui';
 import { useI18n } from '../hooks/useI18n';
 import { formatDuration, formatNumber } from '../utils/format';
+import { buttonClass } from '../utils/styles';
 
-const WRAP = 'mx-auto max-w-6xl px-4 sm:px-8';
+const WRAP = 'mx-auto max-w-[1280px] px-4 sm:px-8';
+const H2 = 'text-3xl leading-tight font-bold text-ink-900 text-balance sm:text-4xl';
 
-/** A quiz along its own countdown. Amber = time left, as everywhere on this page. */
-const MOMENTS = [
-  { clock: '10:00', left: 100, key: 'Draw' },
-  { clock: '06:42', left: 67, key: 'Save' },
-  { clock: '00:00', left: 0, key: 'End' },
+const PROMISES = ['home.promise1', 'home.promise2', 'home.promise3'];
+const STEPS = [
+  { icon: 'editDocument', key: 'Create' },
+  { icon: 'touch', key: 'Take' },
+  { icon: 'grading', key: 'Grade' },
+  { icon: 'leaderboard', key: 'Rank' },
 ];
+const FEATURES = {
+  teacher: [
+    { icon: 'list', key: 'Build' },
+    { icon: 'upload', key: 'Import' },
+    { icon: 'monitoring', key: 'Stats' },
+    { icon: 'chat', key: 'Chat' },
+  ],
+  student: [
+    { icon: 'quiz', key: 'Quiz' },
+    { icon: 'speed', key: 'Score' },
+    { icon: 'results', key: 'Review' },
+    { icon: 'award', key: 'Rank' },
+  ],
+};
+const QUESTIONS = ['Teacher', 'Answers', 'Connection', 'Boards', 'Cost'];
+
+export function HomePage() {
+  return (
+    <div className="bg-surface">
+      <Hero />
+      <HowItWorks />
+      <Audiences />
+      <Platform />
+      <Faq />
+    </div>
+  );
+}
+
+function Hero() {
+  const { t } = useI18n();
+  return (
+    <section
+      className={`${WRAP} grid items-center gap-x-10 gap-y-12 py-12 sm:py-20 lg:grid-cols-2`}
+    >
+      <div>
+        <Badge color="blue" icon="bolt">
+          {t('home.badge')}
+        </Badge>
+        <h1 className="mt-6 text-[40px] leading-[1.15] font-bold text-ink-900 text-balance sm:text-5xl sm:leading-14">
+          {t('home.title')}
+        </h1>
+        <p className="mt-6 max-w-xl leading-relaxed text-ink-500">{t('home.intro')}</p>
+        <div className="mt-6 flex flex-wrap gap-4">
+          <Link to="/register" className={buttonClass('primary', 'lg')}>
+            {t('home.start')}
+            <Icon name="arrowForward" className="h-[18px] w-[18px]" />
+          </Link>
+          <a href="#features" className={buttonClass('secondary', 'lg')}>
+            {t('home.explore')}
+          </a>
+        </div>
+        <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm text-ink-500">
+          {PROMISES.map((key) => (
+            <li key={key} className="flex items-center gap-2">
+              <Icon name="checkCircle" className="h-[18px] w-[18px] text-good-strong" />
+              {t(key)}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <DemoRound />
+    </section>
+  );
+}
+
+function HowItWorks() {
+  const { t } = useI18n();
+  return (
+    <section id="how" className="border-y border-ink-200 bg-canvas">
+      <div className={`${WRAP} py-16`}>
+        <h2 className={H2}>{t('home.howTitle')}</h2>
+        <p className="mt-3 text-ink-500">{t('home.howBody')}</p>
+        <ol className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map(({ icon, key }) => (
+            <Card as="li" key={key} className="p-6">
+              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-100 text-accent">
+                <Icon name={icon} />
+              </span>
+              <h3 className="mt-3 font-semibold text-ink-900">{t(`home.step${key}Title`)}</h3>
+              <p className="mt-2 text-sm text-ink-500">{t(`home.step${key}Body`)}</p>
+            </Card>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function Audience({ role, color, icon, link }) {
+  const { t } = useI18n();
+  return (
+    <article className="rounded-2xl border border-ink-200 bg-canvas p-6 sm:p-8">
+      <div className="flex items-center justify-between">
+        <Badge color={color}>{t(`home.${role}Badge`)}</Badge>
+        <Icon name={icon} className="h-6 w-6 text-link" />
+      </div>
+      <h2 className="mt-5 text-2xl leading-8 font-semibold text-ink-900 text-balance">
+        {t(`home.${role}Title`)}
+      </h2>
+      <ul className="mt-6 grid gap-x-6 gap-y-5 sm:grid-cols-2">
+        {FEATURES[role].map((feature) => (
+          <li key={feature.key} className="flex gap-2.5">
+            <Icon name={feature.icon} className="mt-0.5 h-[18px] w-[18px] text-link" />
+            <div>
+              <h3 className="font-semibold text-ink-900">{t(`home.${role}${feature.key}Title`)}</h3>
+              <p className="text-sm text-ink-500">{t(`home.${role}${feature.key}Body`)}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {link}
+    </article>
+  );
+}
+
+function Audiences() {
+  const { t } = useI18n();
+  const linkClass =
+    'mt-6 inline-flex items-center gap-2 text-sm font-medium text-link underline-offset-4 hover:underline';
+  const arrow = <Icon name="arrowForward" className="h-[18px] w-[18px]" />;
+  return (
+    <section id="features" className={`${WRAP} grid gap-10 py-16 lg:grid-cols-2`}>
+      <Audience
+        role="teacher"
+        color="blue"
+        icon="board"
+        link={
+          <a href="#faq" className={linkClass}>
+            {t('home.teacherLink')} {arrow}
+          </a>
+        }
+      />
+      <Audience
+        role="student"
+        color="green"
+        icon="trophy"
+        link={
+          <Link to="/register" className={linkClass}>
+            {t('home.studentLink')} {arrow}
+          </Link>
+        }
+      />
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ examples of the real screens
 
 /** What the import of backend/samples/questions_reseaux_sale.csv really answers. */
 const IMPORT = {
@@ -25,210 +178,173 @@ const IMPORT = {
   ],
 };
 
+function ImportExample() {
+  const { t } = useI18n();
+  return (
+    <figure>
+      <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <span className="font-semibold break-all text-ink-900">{IMPORT.file}</span>
+        <span className="text-sm text-ink-500">
+          {t('home.importRows', { count: IMPORT.imported + IMPORT.rejected })}
+        </span>
+      </figcaption>
+      <div className="mt-3 flex h-2 gap-1" aria-hidden="true">
+        <div className="rounded-full bg-good-strong" style={{ flex: IMPORT.imported }} />
+        <div className="rounded-full bg-bad-strong" style={{ flex: IMPORT.rejected }} />
+      </div>
+      <div className="mt-2 flex justify-between gap-4 text-sm font-medium">
+        <span className="text-good">{t('home.importOk', { count: IMPORT.imported })}</span>
+        <span className="text-bad">{t('home.importBad', { count: IMPORT.rejected })}</span>
+      </div>
+      <ul className="mt-4 divide-y divide-ink-200 border-t border-ink-200 text-sm">
+        {IMPORT.rows.map(({ line, code, params }) => (
+          <li key={line} className="flex gap-4 py-2.5">
+            <span className="w-16 shrink-0 font-medium text-ink-500">
+              {t('home.importLine', { line })}
+            </span>
+            <span className="text-ink-800">{t(`importReasons.${code}`, params)}</span>
+          </li>
+        ))}
+      </ul>
+    </figure>
+  );
+}
+
 const BOARD = [
   { name: 'Yasmine', score: 9.5, seconds: 402 },
   { name: 'Karim', score: 8, seconds: 251 },
   { name: 'Lina', score: 8, seconds: 318 },
-  { name: 'Amine', score: 6.5, seconds: 197 },
 ];
 
-export function HomePage() {
+function BoardExample() {
   const { t } = useI18n();
   return (
-    <>
-      <Hero />
-      <Countdown />
-      <Teachers />
-      <Students />
-      <section className="bg-ink-900 text-white">
-        <div className={`${WRAP} flex flex-wrap items-end justify-between gap-x-12 gap-y-8 py-16`}>
-          <div className="min-w-0 flex-[1_1_420px]">
-            <h2 className="text-3xl leading-tight font-bold text-balance sm:text-[42px]">
-              {t('home.endTitle')}
-            </h2>
-            <p className="mt-4 max-w-[56ch] text-[17px] leading-relaxed text-ink-300">
-              {t('home.endBody')}
-            </p>
-          </div>
-          <Actions />
-        </div>
-      </section>
-    </>
-  );
-}
-
-function Actions() {
-  const { t } = useI18n();
-  const base =
-    'inline-flex min-h-13 items-center justify-center rounded-xl px-6 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white';
-  return (
-    <div className="flex flex-wrap gap-3">
-      <Link to="/register" className={`${base} bg-white text-ink-900 hover:bg-brand-100`}>
-        {t('home.signUp')}
-      </Link>
-      <Link to="/login" className={`${base} border border-white/30 text-white hover:bg-white/10`}>
-        {t('login.submit')}
-      </Link>
-    </div>
-  );
-}
-
-function Hero() {
-  const { t } = useI18n();
-  return (
-    // -mt-px: no hairline between the header and this band when heights are fractional.
-    <section className="-mt-px bg-ink-900 text-white">
-      <div
-        className={`${WRAP} grid items-center gap-x-16 gap-y-12 pt-10 pb-16 sm:pt-14 sm:pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)]`}
-      >
-        <div>
-          <h1 className="text-[clamp(2.75rem,6.4vw,5rem)] leading-[0.98] font-bold tracking-[-0.04em] text-balance">
-            {t('home.title')}
-          </h1>
-          <p className="mt-6 max-w-[46ch] text-lg leading-relaxed text-ink-200">
-            {t('home.intro')}
-          </p>
-          <div className="mt-8">
-            <Actions />
-          </div>
-        </div>
-        <DemoRound />
-      </div>
-    </section>
-  );
-}
-
-function Countdown() {
-  const { t } = useI18n();
-  return (
-    <section className={`${WRAP} py-16 sm:py-24`}>
-      <h2 className="text-3xl leading-tight font-bold text-balance sm:text-[42px]">
-        {t('home.runTitle')}
-      </h2>
-      <ol className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-        {MOMENTS.map(({ clock, left, key }) => (
-          <li key={key}>
-            <div className="h-1.5 overflow-hidden rounded-full bg-ink-200" aria-hidden="true">
-              <div className="h-full bg-gold-400" style={{ width: `${left}%` }} />
-            </div>
-            <p className="mt-5 font-display text-4xl font-bold tracking-tight tabular-nums">
-              {clock}
-            </p>
-            <h3 className="mt-3 text-lg font-bold">{t(`home.run${key}Title`)}</h3>
-            <p className="mt-1.5 leading-relaxed text-ink-600">{t(`home.run${key}Body`)}</p>
+    <figure>
+      <ol className="space-y-3">
+        {BOARD.map((row, position) => (
+          <li
+            key={row.name}
+            className={`flex items-center gap-4 rounded-lg px-4 py-3 text-sm ${
+              position === 1
+                ? 'bg-brand-100 text-accent ring-2 ring-brand-600 ring-inset'
+                : 'bg-ink-100 text-ink-900'
+            }`}
+          >
+            <span className="w-5 text-base font-semibold">{position + 1}</span>
+            <span className="min-w-0 flex-1 truncate font-medium">{row.name}</span>
+            <span className="tabular-nums">{formatDuration(row.seconds)}</span>
+            <span className="w-14 text-right font-semibold tabular-nums">
+              {formatNumber(row.score)} / 10
+            </span>
           </li>
         ))}
-        <li>
-          <div className="h-1.5 rounded-full bg-brand-600" aria-hidden="true" />
-          <p className="mt-5 font-display text-4xl font-bold tracking-tight tabular-nums">
-            {formatNumber(7.5)}
-            <span className="text-2xl text-ink-400"> / 10</span>
-          </p>
-          <h3 className="mt-3 text-lg font-bold">{t('home.runScoreTitle')}</h3>
-          <p className="mt-1.5 leading-relaxed text-ink-600">{t('home.runScoreBody')}</p>
-        </li>
       </ol>
-    </section>
+      <figcaption className="mt-3 text-sm text-ink-500">{t('home.boardCaption')}</figcaption>
+    </figure>
   );
 }
 
-function Teachers() {
-  const { t } = useI18n();
-  const total = IMPORT.imported + IMPORT.rejected;
-  return (
-    <section className="border-y border-ink-200 bg-white">
-      <div
-        className={`${WRAP} grid items-center gap-x-16 gap-y-10 py-16 sm:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)]`}
-      >
-        <div>
-          <h2 className="text-3xl leading-tight font-bold text-balance sm:text-[42px]">
-            {t('home.teacherTitle')}
-          </h2>
-          <p className="mt-5 max-w-[54ch] text-[17px] leading-relaxed text-ink-600">
-            {t('home.teacherBody')}
-          </p>
-          <ul className="mt-7 space-y-3 text-[17px] text-ink-800">
-            {['home.teacherWrite', 'home.teacherOpentdb', 'home.teacherStats'].map((key) => (
-              <li key={key} className="border-l-4 border-brand-600 pl-4">
-                {t(key)}
-              </li>
-            ))}
-          </ul>
-        </div>
+/** A ten-minute quiz along its own countdown. */
+const MOMENTS = [
+  { clock: '10:00', left: 1, key: 'Draw' },
+  { clock: '06:42', left: 0.67, key: 'Save' },
+  { clock: '00:00', left: 0, key: 'End' },
+];
 
-        <figure className="rounded-2xl bg-ink-50 p-5 sm:p-7">
-          <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <span className="font-display text-lg font-bold break-all">{IMPORT.file}</span>
-            <span className="text-sm text-ink-600">{t('home.importRows', { count: total })}</span>
-          </figcaption>
-          <div className="mt-4 flex h-3 gap-1" aria-hidden="true">
-            <div className="rounded-l-full bg-[#12A06E]" style={{ flex: IMPORT.imported }} />
-            <div className="rounded-r-full bg-[#E0384B]" style={{ flex: IMPORT.rejected }} />
+function QuizExample() {
+  const { t } = useI18n();
+  return (
+    <ol className="space-y-5">
+      {MOMENTS.map(({ clock, left, key }) => (
+        <li key={key}>
+          <ProgressBar share={left} className="h-1.5" />
+          <div className="mt-2.5 flex gap-4">
+            <span className="w-14 shrink-0 font-mono font-semibold text-ink-900">{clock}</span>
+            <div>
+              <h4 className="font-semibold text-ink-900">{t(`home.run${key}Title`)}</h4>
+              <p className="text-sm text-ink-500">{t(`home.run${key}Body`)}</p>
+            </div>
           </div>
-          <div className="mt-2 flex justify-between gap-4 text-sm font-semibold">
-            <span className="text-[#0B6B49]">{t('home.importOk', { count: IMPORT.imported })}</span>
-            <span className="text-[#A01B2C]">
-              {t('home.importBad', { count: IMPORT.rejected })}
-            </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const VIEWS = { Teacher: ImportExample, Student: BoardExample, Quiz: QuizExample };
+
+function Platform() {
+  const { t } = useI18n();
+  const [view, setView] = useState('Teacher');
+  const Example = VIEWS[view];
+  return (
+    <section id="platform" className="border-y border-ink-200 bg-canvas">
+      <div className={`${WRAP} py-16`}>
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <h2 className={H2}>{t('home.platformTitle')}</h2>
+            <p className="mt-2 text-ink-500">{t('home.platformBody')}</p>
           </div>
-          <ul className="mt-6 divide-y divide-ink-200 border-t border-ink-200 text-[15px]">
-            {IMPORT.rows.map(({ line, code, params }) => (
-              <li key={line} className="flex gap-4 py-3">
-                <span className="w-16 shrink-0 font-semibold text-ink-500">
-                  {t('home.importLine', { line })}
-                </span>
-                <span className="text-ink-800">{t(`importReasons.${code}`, params)}</span>
-              </li>
-            ))}
-          </ul>
-        </figure>
+          <Segmented
+            label={t('home.platformTitle')}
+            value={view}
+            onChange={setView}
+            items={Object.keys(VIEWS).map((id) => ({ id, label: t(`home.view${id}`) }))}
+          />
+        </div>
+        <Card className="mt-8 grid items-center gap-x-12 gap-y-8 rounded-2xl p-6 sm:p-8 lg:min-h-[23rem] lg:grid-cols-2">
+          <div>
+            <p className="text-xs font-medium tracking-wider text-link uppercase">
+              {t(`home.view${view}`)}
+            </p>
+            <h3 className="mt-3 text-2xl leading-8 font-semibold text-ink-900 text-balance">
+              {t(`home.view${view}Title`)}
+            </h3>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-500">
+              {t(`home.view${view}Body`)}
+            </p>
+            <Link to="/register" className={`mt-6 ${buttonClass('primary')}`}>
+              {t('login.createAccount')}
+              <Icon name="arrowForward" className="h-[18px] w-[18px]" />
+            </Link>
+          </div>
+          <Example />
+        </Card>
       </div>
     </section>
   );
 }
 
-function Students() {
+function Faq() {
   const { t } = useI18n();
   return (
     <section
-      className={`${WRAP} grid items-center gap-x-16 gap-y-10 py-16 sm:py-24 lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)]`}
+      id="faq"
+      className={`${WRAP} grid items-start gap-x-12 gap-y-8 py-16 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]`}
     >
-      <figure className="order-last lg:order-first">
-        <ol className="space-y-2">
-          {BOARD.map((row, position) => {
-            const tied = row.score === 8;
-            return (
-              <li
-                key={row.name}
-                className={`flex items-center gap-4 rounded-xl px-4 py-3.5 sm:px-5 ${
-                  tied ? 'bg-gold-100' : 'bg-white'
-                }`}
-              >
-                <span className="w-7 font-display text-xl font-bold text-ink-500">
-                  {position + 1}
-                </span>
-                <span className="min-w-0 flex-1 truncate font-semibold">{row.name}</span>
-                <span
-                  className={`text-sm tabular-nums ${tied ? 'font-bold text-gold-900' : 'text-ink-500'}`}
-                >
-                  {formatDuration(row.seconds)}
-                </span>
-                <span className="w-12 text-right font-display text-xl font-bold tabular-nums">
-                  {formatNumber(row.score)}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-        <figcaption className="mt-3 text-sm text-ink-500">{t('home.boardCaption')}</figcaption>
-      </figure>
       <div>
-        <h2 className="text-3xl leading-tight font-bold text-balance sm:text-[42px]">
-          {t('home.studentTitle')}
-        </h2>
-        <p className="mt-5 max-w-[54ch] text-[17px] leading-relaxed text-ink-600">
-          {t('home.studentBody')}
-        </p>
+        <h2 className="text-2xl leading-8 font-semibold text-ink-900">{t('home.faqTitle')}</h2>
+        <p className="mt-3 text-sm leading-relaxed text-ink-500">{t('home.faqBody')}</p>
+      </div>
+      <div className="space-y-4">
+        {QUESTIONS.map((key, index) => (
+          <details
+            key={key}
+            open={index === 0}
+            className="group rounded-xl border border-ink-200 bg-canvas"
+          >
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-xl p-5 font-semibold text-ink-900 [&::-webkit-details-marker]:hidden">
+              {t(`home.faq${key}Q`)}
+              <Icon
+                name="expand"
+                className="h-5 w-5 text-ink-500 transition-transform group-open:rotate-180"
+              />
+            </summary>
+            <p className="-mt-2 px-5 pb-5 text-sm leading-relaxed text-ink-500">
+              {t(`home.faq${key}A`)}
+            </p>
+          </details>
+        ))}
       </div>
     </section>
   );

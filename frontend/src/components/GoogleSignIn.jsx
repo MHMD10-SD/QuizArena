@@ -142,7 +142,7 @@ export function GoogleSignIn({ children }) {
   if (busy)
     return (
       <p className="flex items-center gap-3 py-6 text-ink-600" role="status">
-        <Spinner className="h-5 w-5 text-brand-600" />
+        <Spinner className="h-5 w-5 text-link" />
         {t('google.signingIn')}
       </p>
     );

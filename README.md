@@ -46,7 +46,8 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 ## ✨ Fonctionnalités
 
 ### 👩‍🏫 Enseignant
-- 📝 Création, modification, suppression et publication de quiz QCM (la publication vérifie qu'il y a assez de questions)
+- 📊 **Tableau de bord** : nombre d'étudiants, copies corrigées, moyenne de chaque quiz et derniers résultats
+- 📝 **Création en 5 étapes** (informations, questions, paramètres, aperçu, publication), avec les vérifications avant de publier ; modification et suppression
 - 💻 **Code dans les questions et les réponses** : bouton « Code » avec aperçu ; les retours à la ligne et l'indentation sont conservés, y compris à l'import CSV/JSON
 - ⚖️ Barème configurable (ex. +2 bonne réponse, −0,5 mauvaise réponse), calculé en `Decimal`
 - 🎲 Tirage aléatoire d'un sous-ensemble de questions par niveau de difficulté
@@ -80,6 +81,7 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 - 🟦 **Connexion avec Google** (facultative, active si `GOOGLE_CLIENT_ID` est défini) : un nouveau compte est étudiant ; un compte existant se relie à Google après confirmation de son mot de passe
 - 👤 **Page « Mon profil »** : modifier son nom d'affichage et son mot de passe (mot de passe actuel exigé ; le changement déconnecte les autres appareils). L'email et le rôle ne sont pas modifiables par l'utilisateur.
 - 🇫🇷 / 🇬🇧 Interface bilingue français / anglais (choix mémorisé) : l'API renvoie pour chaque erreur un `code` stable et des `params`, traduits par le frontend
+- 🎨 Interface refaite d'après notre maquette Figma : menu latéral, recherche de quiz, **thèmes clair et sombre** (choix mémorisé), contrastes vérifiés
 - 📱 Interface responsive avec menu mobile, indicateurs de chargement, gestion du **cold start** de Render (route `/health`, bannière, démarrage de l'API allégé)
 
 ---
@@ -283,8 +285,8 @@ npm test
 npm run build
 ```
 
-- ✅ **308 tests pytest** : 126 tests unitaires sur la logique métier pure (chrono, états, score, tirage, statistiques, import, sécurité…) et 182 tests d'intégration de bout en bout (HTTP → API → base de test). Définir `TEST_DATABASE_URL` pour les lancer sur PostgreSQL.
-- 🧩 **27 tests frontend** (`npm test`) : renouvellement de session, connexion avec Google, messagerie, retour au quiz après reconnexion, affichage du code, export CSV.
+- ✅ **312 tests pytest** : 126 tests unitaires sur la logique métier pure (chrono, états, score, tirage, statistiques, import, sécurité…) et 186 tests d'intégration de bout en bout (HTTP → API → base de test). Définir `TEST_DATABASE_URL` pour les lancer sur PostgreSQL.
+- 🧩 **33 tests frontend** (`npm test`) : renouvellement de session, connexion avec Google, messagerie, retour au quiz après reconnexion, affichage du code, recherche, traductions, export CSV.
 - 🌍 `npm run i18n:check` vérifie que le français et l'anglais ont les mêmes clés et paramètres et que chaque code d'erreur du backend est traduit.
 - 🤖 La CI GitHub Actions (`.github/workflows/ci.yml`) exécute à chaque push / PR : black, ruff, pytest (SQLite **et** PostgreSQL), migrations + seed sur PostgreSQL, Prettier, ESLint, vérification i18n, tests et build du frontend, puis construction et démarrage de la pile Docker complète.
 
@@ -397,6 +399,7 @@ QuizArena/
 - [x] 🟦 Connexion avec Google
 - [x] 💬 Messagerie entre étudiants et enseignants
 - [x] 🆘 Aide IA pendant le quiz, sans donner les réponses
+- [x] 🎨 Nouvelle interface d'après la maquette Figma, avec thème sombre
 - [ ] 📝 Rapports de sprint
 - [ ] 🎤 Support de présentation
 

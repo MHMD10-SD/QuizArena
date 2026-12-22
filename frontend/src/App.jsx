@@ -5,19 +5,22 @@ import { useAuth } from './hooks/useAuth';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 import { AttemptResultPage } from './pages/AttemptResultPage';
 import { HomePage } from './pages/HomePage';
-import { LeaderboardPage } from './pages/LeaderboardPage';
+import { LeaderboardPage, LeaderboardsPage } from './pages/LeaderboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { MessagesPage } from './pages/MessagesPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
+import { AvailableQuizzesPage } from './pages/student/AvailableQuizzesPage';
 import { MyAttemptsPage } from './pages/student/MyAttemptsPage';
 import { QuizStartPage } from './pages/student/QuizStartPage';
 import { StudentDashboard } from './pages/student/StudentDashboard';
 import { TakeQuizPage } from './pages/student/TakeQuizPage';
+import { NewQuizPage } from './pages/teacher/NewQuizPage';
 import { QuizEditorPage } from './pages/teacher/QuizEditorPage';
 import { QuizStatsPage } from './pages/teacher/QuizStatsPage';
 import { TeacherDashboard } from './pages/teacher/TeacherDashboard';
+import { TeacherQuizzesPage } from './pages/teacher/TeacherQuizzesPage';
 import { homePathFor } from './utils/routes';
 
 /** "/": the public home page for visitors, their own dashboard for logged-in users. */
@@ -67,6 +70,14 @@ export default function App() {
           }
         />
         <Route
+          path="student/quizzes"
+          element={
+            <RequireAuth role="student">
+              <AvailableQuizzesPage />
+            </RequireAuth>
+          }
+        />
+        <Route
           path="student/attempts"
           element={
             <RequireAuth role="student">
@@ -97,6 +108,22 @@ export default function App() {
           element={
             <RequireAuth role="teacher">
               <TeacherDashboard />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="teacher/quizzes"
+          element={
+            <RequireAuth role="teacher">
+              <TeacherQuizzesPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="teacher/quizzes/new"
+          element={
+            <RequireAuth role="teacher">
+              <NewQuizPage />
             </RequireAuth>
           }
         />
@@ -133,6 +160,14 @@ export default function App() {
           element={
             <RequireAuth>
               <AttemptResultPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="leaderboards"
+          element={
+            <RequireAuth role={['student', 'teacher']}>
+              <LeaderboardsPage />
             </RequireAuth>
           }
         />

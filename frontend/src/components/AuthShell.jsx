@@ -10,20 +10,21 @@ const FACTS = [
 export function AuthShell({ title, tagline, children }) {
   const { t } = useI18n();
   return (
-    <div className="mx-auto grid max-w-md overflow-hidden rounded-3xl bg-white shadow-[0_24px_60px_-30px_rgba(14,22,48,0.35)] lg:max-w-none lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <aside className="hidden flex-col justify-between gap-12 bg-ink-900 p-10 text-white lg:flex xl:p-12">
-        <p className="font-display text-[44px] leading-[1.02] font-bold tracking-[-0.03em] text-balance">
-          {t('home.title')}
+    <div className="mx-auto grid max-w-md overflow-hidden rounded-2xl border border-ink-200 bg-surface shadow-sm lg:max-w-none lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      {/* Same blue in both themes: the text on it is always white. */}
+      <aside className="hidden flex-col justify-between gap-12 bg-brand-600 p-10 text-white lg:flex xl:p-12">
+        <p className="text-[44px] leading-[1.08] font-bold tracking-tight text-balance">
+          {t('home.runShort')}
         </p>
         <ul className="space-y-6">
           {FACTS.map(({ clock, left, key }) => (
             <li key={key}>
-              <div className="h-1 overflow-hidden rounded-full bg-white/15" aria-hidden="true">
-                <div className="h-full bg-gold-400" style={{ width: `${left}%` }} />
+              <div className="h-1.5 overflow-hidden rounded-full bg-white/25" aria-hidden="true">
+                <div className="h-full rounded-full bg-white" style={{ width: `${left}%` }} />
               </div>
               <p className="mt-3 flex items-baseline gap-4">
-                <span className="w-16 font-display text-xl font-bold tabular-nums">{clock}</span>
-                <span className="text-ink-200">{t(key)}</span>
+                <span className="w-16 text-xl font-semibold tabular-nums">{clock}</span>
+                <span className="text-white/90">{t(key)}</span>
               </p>
             </li>
           ))}

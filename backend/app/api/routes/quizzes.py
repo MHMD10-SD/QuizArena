@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Response, status
 
 from app.api.deps import ClientIp, CurrentUser, DbSession, Teacher
-from app.schemas.attempt import LeaderboardOut, QuizStatsOut
+from app.schemas.attempt import LeaderboardOut, QuizStatsOut, TeacherOverview
 from app.schemas.quiz import (
     QuestionIn,
     QuestionOut,
@@ -24,6 +24,12 @@ def list_quizzes(user: CurrentUser, db: DbSession):
 @router.post("", response_model=QuizOut, status_code=status.HTTP_201_CREATED)
 def create_quiz(data: QuizCreate, teacher: Teacher, db: DbSession):
     return quiz_service.create_quiz(db, teacher, data)
+
+
+@router.get("/overview", response_model=TeacherOverview)
+def overview(teacher: Teacher, db: DbSession):
+    """Students, averages and latest results over all the teacher's quizzes."""
+    return stats_service.teacher_overview(db, teacher)
 
 
 @router.get("/{quiz_id}", response_model=QuizOut)

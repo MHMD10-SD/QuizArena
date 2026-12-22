@@ -3,7 +3,8 @@ import { chatApi } from '../api/endpoints';
 import { useApiData } from '../hooks/useApiData';
 import { useI18n } from '../hooks/useI18n';
 import { AiChat, AiMessages } from './AiChat';
-import { Button } from './ui';
+import { Icon } from './Icon';
+import { Button, Card } from './ui';
 
 const SUGGESTIONS = ['help.suggestRephrase', 'help.suggestWord', 'help.suggestScoring'];
 
@@ -17,13 +18,14 @@ export function HelpChat({ attemptId, questionId }) {
 
   if (!open)
     return (
-      <div className="rounded-[20px] border border-ink-200 bg-white p-5">
-        <p className="font-display text-base font-bold">{t('help.title')}</p>
-        <p className="mt-1.5 text-sm leading-relaxed text-ink-600">{t('help.intro')}</p>
+      <Card className="rounded-2xl p-5 sm:p-6">
+        <h2 className="leading-6 font-semibold text-ink-900">{t('help.title')}</h2>
+        <p className="mt-1 text-sm leading-relaxed text-ink-500">{t('help.intro')}</p>
         <Button variant="secondary" className="mt-3.5" onClick={() => setOpen(true)}>
+          <Icon name="info" />
           {t('help.open')}
         </Button>
-      </div>
+      </Card>
     );
 
   return (
@@ -45,13 +47,13 @@ export function HelpTranscript({ attemptId }) {
   return (
     <section
       aria-labelledby="transcript-title"
-      className="overflow-hidden rounded-[20px] border border-ink-200 bg-white"
+      className="overflow-hidden rounded-xl border border-ink-200 bg-surface shadow-xs"
     >
-      <h2 id="transcript-title" className="px-5 pt-5 text-[17px] font-bold">
+      <h2 id="transcript-title" className="px-5 pt-5 leading-6 font-semibold text-ink-900">
         {t('help.transcriptTitle')}
       </h2>
-      <p className="mt-1 px-5 pb-4 text-sm text-ink-600">{t('help.transcriptBody')}</p>
-      <div className="max-h-96 space-y-3.5 overflow-y-auto border-t border-ink-200 bg-[#FAFBFD] p-5">
+      <p className="mt-1 px-5 pb-4 text-sm text-ink-500">{t('help.transcriptBody')}</p>
+      <div className="max-h-96 space-y-3.5 overflow-y-auto border-t border-ink-200 p-5">
         <AiMessages messages={thread.messages} />
       </div>
     </section>

@@ -50,6 +50,8 @@ export const messageApi = {
 
 export const quizApi = {
   list: () => apiRequest('/api/quizzes'),
+  // Teacher: students, averages and latest results over all their quizzes.
+  overview: () => apiRequest('/api/quizzes/overview'),
   get: (quizId) => apiRequest(`/api/quizzes/${quizId}`),
   create: (data) => apiRequest('/api/quizzes', { method: 'POST', body: data }),
   update: (quizId, data) => apiRequest(`/api/quizzes/${quizId}`, { method: 'PATCH', body: data }),

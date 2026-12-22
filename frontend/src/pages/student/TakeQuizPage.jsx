@@ -1,10 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Navigate, useBlocker, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useBlocker, useNavigate, useParams } from 'react-router';
 import { attemptApi } from '../../api/endpoints';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { HelpChat } from '../../components/HelpChat';
+import { Icon } from '../../components/Icon';
+import { LanguageSwitcher } from '../../components/LanguageSwitcher';
 import { RichText } from '../../components/RichText';
-import { Alert, Badge, Button, ErrorAlert, LoadingBlock } from '../../components/ui';
+import { ICON_BUTTON, ThemeToggle } from '../../components/ThemeToggle';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  ErrorAlert,
+  LoadingBlock,
+  ProgressBar,
+} from '../../components/ui';
 import { useApiData } from '../../hooks/useApiData';
 import { useAuth } from '../../hooks/useAuth';
 import { useI18n } from '../../hooks/useI18n';
@@ -33,7 +44,12 @@ export function TakeQuizPage() {
     return <Navigate to={`/attempts/${attemptId}/result`} replace />;
   }
   if (loading && !session) return <LoadingBlock label={t('take.loading')} />;
-  if (error) return <ErrorAlert error={error} onRetry={reload} />;
+  if (error)
+    return (
+      <main className="mx-auto w-full max-w-2xl p-4 py-10">
+        <ErrorAlert error={error} onRetry={reload} />
+      </main>
+    );
   return <QuizRunner key={session.attempt_id} session={session} />;
 }
 
@@ -160,7 +176,7 @@ function QuizRunner({ session }) {
   const answeredCount = questions.filter((q) => isAnswered(answers[q.question_id])).length;
   const urgent = remaining <= 60;
   const status = saveState[question.question_id];
-  const elapsedShare = Math.min(1, Math.max(0, remaining / session.duration_seconds));
+  const timeShare = Math.min(1, Math.max(0, remaining / session.duration_seconds));
 
   // Keyboard: A-F picks a choice of the current question (ignored while typing in a field).
   const keyHandlerRef = useRef(null);
@@ -187,12 +203,16 @@ function QuizRunner({ session }) {
   const steps = (
     <>
       <Button variant="secondary" onClick={() => setCurrent((c) => c - 1)} disabled={current === 0}>
+        <Icon name="arrowBack" className="h-[18px] w-[18px]" />
         {t('take.previous')}
       </Button>
       {current < questions.length - 1 ? (
-        <Button onClick={() => setCurrent((c) => c + 1)}>{t('take.next')}</Button>
+        <Button onClick={() => setCurrent((c) => c + 1)}>
+          {t('take.next')}
+          <Icon name="arrowForward" className="h-[18px] w-[18px]" />
+        </Button>
       ) : (
-        <Button variant="success" onClick={handleManualSubmit} loading={submitting}>
+        <Button onClick={handleManualSubmit} loading={submitting}>
           {t('take.finish')}
         </Button>
       )}
@@ -200,7 +220,7 @@ function QuizRunner({ session }) {
   );
 
   return (
-    <div className="-mt-8 pb-16 sm:-mt-10 sm:pb-0">
+    <>
       <ConfirmDialog
         open={blocker.state === 'blocked'}
         title={t('take.leaveTitle')}
@@ -211,12 +231,20 @@ function QuizRunner({ session }) {
       >
         {t('take.leaveBody', { time: formatClock(remaining) })}
       </ConfirmDialog>
-      {/* Sticky status bar */}
-      <div className="band sticky! top-0 z-10 mb-5 border-b border-ink-200 bg-white pt-2.5 pb-2.5 sm:mb-8 sm:pt-3.5 sm:pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <div className="min-w-0 flex-[1_1_260px]">
-            <p className="truncate font-display text-lg font-bold">{session.quiz_title}</p>
-            <p className="text-[13px] text-ink-500">
+
+      <header className="sticky top-0 z-20 border-b border-ink-200 bg-surface">
+        <div className="mx-auto flex min-h-16 max-w-[1152px] items-center gap-2.5 px-4 py-2 sm:gap-3">
+          <Link
+            to="/student"
+            aria-label={t('take.exit')}
+            title={t('take.exit')}
+            className={ICON_BUTTON}
+          >
+            <Icon name="arrowBack" />
+          </Link>
+          <div className="min-w-0 flex-1">
+            <p className="truncate leading-6 font-semibold text-ink-900">{session.quiz_title}</p>
+            <p className="truncate text-xs font-medium text-ink-500 max-sm:hidden">
               {t('take.progress', {
                 answered: answeredCount,
                 total: questions.length,
@@ -225,199 +253,193 @@ function QuizRunner({ session }) {
               })}
             </p>
           </div>
-          <div
-            className={`flex items-center gap-3 rounded-full py-1.5 pr-4 pl-1.5 text-white ${
-              urgent ? 'bg-red-700' : 'bg-ink-900'
-            } ${remaining <= 10 && remaining > 0 ? 'animate-pulse' : ''}`}
+          <span
             role="timer"
             aria-live="off"
             aria-label={t('take.timerLabel')}
+            className={`flex h-10 items-center gap-2 rounded-lg px-3 font-mono text-base font-semibold tabular-nums ${
+              urgent ? 'bg-bad-soft text-bad' : 'bg-warn-soft text-warn'
+            } ${remaining <= 10 && remaining > 0 ? 'animate-pulse' : ''}`}
           >
-            <svg className="h-8 w-8 sm:h-10 sm:w-10" viewBox="0 0 40 40" aria-hidden="true">
-              <circle
-                cx="20"
-                cy="20"
-                r="16"
-                fill="none"
-                stroke="rgba(255,255,255,0.16)"
-                strokeWidth="4"
-              />
-              <circle
-                cx="20"
-                cy="20"
-                r="16"
-                fill="none"
-                stroke="#FFB020"
-                strokeWidth="4"
-                strokeLinecap="round"
-                strokeDasharray="100.5"
-                strokeDashoffset={100.5 * (1 - elapsedShare)}
-                transform="rotate(-90 20 20)"
-              />
-            </svg>
-            <span className="font-display text-[22px] font-bold tracking-wide tabular-nums sm:text-[26px]">
-              {formatClock(remaining)}
-            </span>
-          </div>
-          <Button onClick={handleManualSubmit} loading={submitting} variant="success" size="lg">
+            <Icon name="timer" />
+            {formatClock(remaining)}
+          </span>
+          <span className="flex gap-3 max-sm:hidden">
+            <LanguageSwitcher />
+            <ThemeToggle />
+          </span>
+          <Button onClick={handleManualSubmit} loading={submitting}>
             {t('take.submit')}
           </Button>
         </div>
-        <div
-          className="mt-3 grid gap-1.5"
-          style={{ gridTemplateColumns: `repeat(${questions.length}, minmax(0, 1fr))` }}
-          aria-hidden="true"
-        >
-          {questions.map((q, index) => (
-            <span
-              key={q.question_id}
-              className={`h-1.5 rounded-full ${
-                index === current
-                  ? 'bg-ink-900'
-                  : isAnswered(answers[q.question_id])
-                    ? 'bg-brand-600'
-                    : 'bg-ink-200'
-              }`}
+        {/* The time left, along the whole width. */}
+        <ProgressBar
+          share={timeShare}
+          color={urgent ? 'red' : 'blue'}
+          className="h-1 rounded-none"
+        />
+      </header>
+
+      <main className="mx-auto w-full max-w-[1120px] flex-1 p-4 pb-24 sm:py-8">
+        <div className="space-y-4 [&:not(:empty)]:mb-6">
+          {submitting && <Alert variant="info">{t('take.submitting')}</Alert>}
+          {submitError && (
+            <ErrorAlert
+              error={submitError}
+              title={t('take.submitFailed')}
+              onRetry={() => submit(false)}
             />
-          ))}
+          )}
+          {urgent && remaining > 0 && !submitting && (
+            <Alert variant="warning">{t('take.lastMinute')}</Alert>
+          )}
         </div>
-      </div>
 
-      <div className="space-y-4">
-        {submitting && <Alert variant="info">{t('take.submitting')}</Alert>}
-        {submitError && (
-          <ErrorAlert
-            error={submitError}
-            title={t('take.submitFailed')}
-            onRetry={() => submit(false)}
-          />
-        )}
-        {urgent && remaining > 0 && !submitting && (
-          <Alert variant="warning">{t('take.lastMinute')}</Alert>
-        )}
-      </div>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_346px]">
+          <Card
+            as="section"
+            aria-labelledby="question-title"
+            className="min-w-0 rounded-2xl p-5 sm:p-8"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs font-medium">
+              <p className="text-ink-900">
+                {t('take.questionOf', { n: current + 1, total: questions.length })}
+              </p>
+              <p className="text-ink-500">
+                {t('take.pointsSingle', {
+                  points: formatNumber(session.points_correct),
+                  count: session.points_correct,
+                })}
+              </p>
+            </div>
+            <ProgressBar share={(current + 1) / questions.length} className="mt-2 h-2" />
 
-      <div className="mt-4 flex flex-wrap items-start gap-7">
-        {/* Question */}
-        <section
-          aria-labelledby="question-title"
-          className="min-w-0 flex-[999_1_560px] rounded-3xl border border-ink-200 bg-white p-6 sm:p-9"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <p className="text-sm font-bold text-brand-600">
-              {t('take.questionOf', { n: current + 1, total: questions.length })}
-            </p>
-            <div className="flex items-center gap-2.5">
-              {status === 'saving' && (
-                <span className="text-[13px] text-ink-500">{t('take.saving')}</span>
-              )}
-              {status === 'saved' && (
-                <span className="text-[13px] font-semibold text-[#0B7A53]">{t('take.saved')}</span>
-              )}
-              {status === 'error' && (
-                <span className="text-[13px] text-gold-900">{t('take.saveError')}</span>
-              )}
+            <h1
+              id="question-title"
+              className="mt-6 text-xl leading-7 font-semibold text-pretty text-ink-900 sm:text-[22px] sm:leading-8"
+            >
+              <RichText text={question.text} />
+            </h1>
+            <div className="mt-3 flex min-h-6 flex-wrap items-center gap-3 text-xs font-medium">
               <Badge color={DIFFICULTY_COLORS[question.difficulty]}>
                 {t(`difficulty.${question.difficulty}`)}
               </Badge>
+              <span aria-live="polite">
+                {status === 'saving' && <span className="text-ink-500">{t('take.saving')}</span>}
+                {status === 'saved' && <span className="text-good">{t('take.saved')}</span>}
+                {status === 'error' && <span className="text-warn">{t('take.saveError')}</span>}
+              </span>
             </div>
-          </div>
-          <h1 id="question-title" className="mt-4 text-2xl leading-snug font-bold sm:text-[30px]">
-            <RichText text={question.text} />
-          </h1>
 
-          <div
-            className="mt-7 flex flex-col gap-3"
-            role="radiogroup"
-            aria-labelledby="question-title"
-          >
-            {question.choices.map((choice, index) => {
-              const selected = answers[question.question_id] === choice.id;
-              return (
-                <button
-                  key={choice.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  aria-label={`${LETTERS[index]}. ${plainText(choice.text)}`}
-                  disabled={submitting}
-                  onClick={() => selectChoice(question.question_id, choice.id)}
-                  className={`flex min-h-16 w-full items-center gap-4 rounded-2xl border-2 px-4.5 py-3.5 text-left text-[17px] font-medium transition ${
-                    selected
-                      ? 'border-brand-600 bg-brand-50'
-                      : 'border-ink-200 bg-white hover:border-brand-300 hover:bg-ink-50'
-                  }`}
-                >
-                  <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] font-display text-base font-bold ${
-                      selected ? 'bg-brand-600 text-white' : 'bg-ink-100 text-ink-700'
-                    }`}
-                  >
-                    {LETTERS[index]}
-                  </span>
-                  <RichText text={choice.text} className="flex-1 text-ink-900" />
-                </button>
-              );
-            })}
-          </div>
-          <p className="mt-3.5 text-[13px] text-ink-500">
-            {t('take.clearHint')}{' '}
-            {t('take.keysHint', { last: LETTERS[question.choices.length - 1] })}
-          </p>
-
-          <div className="mt-8 hidden justify-between gap-3 sm:flex">{steps}</div>
-          <div className="fixed inset-x-0 bottom-0 z-20 flex justify-between gap-3 border-t border-ink-200 bg-white px-4 py-2.5 sm:hidden">
-            {steps}
-          </div>
-        </section>
-
-        <aside className="flex min-w-0 flex-[1_1_280px] flex-col gap-5">
-          <nav
-            aria-label={t('take.goTo')}
-            className="rounded-[20px] border border-ink-200 bg-white p-5"
-          >
-            <p className="font-display text-base font-bold">{t('take.navTitle')}</p>
-            <div className="mt-3.5 grid grid-cols-5 gap-2">
-              {questions.map((q, index) => {
-                const answered = isAnswered(answers[q.question_id]);
+            <div
+              className="mt-4 flex flex-col gap-3"
+              role="radiogroup"
+              aria-labelledby="question-title"
+            >
+              {question.choices.map((choice, index) => {
+                const selected = answers[question.question_id] === choice.id;
                 return (
                   <button
-                    key={q.question_id}
+                    key={choice.id}
                     type="button"
-                    onClick={() => setCurrent(index)}
-                    aria-current={index === current ? 'step' : undefined}
-                    aria-label={t(answered ? 'take.navAnswered' : 'take.navOpen', { n: index + 1 })}
-                    className={`h-12 rounded-xl border-2 font-display text-base font-bold transition ${
-                      answered
-                        ? 'border-brand-600 bg-brand-600 text-white'
-                        : 'border-ink-300 bg-white text-ink-700 hover:bg-ink-50'
-                    } ${index === current ? 'ring-2 ring-ink-900 ring-offset-2' : ''}`}
+                    role="radio"
+                    aria-checked={selected}
+                    aria-label={`${LETTERS[index]}. ${plainText(choice.text)}`}
+                    disabled={submitting}
+                    onClick={() => selectChoice(question.question_id, choice.id)}
+                    className={`flex min-h-[66px] w-full items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors ${
+                      selected
+                        ? 'bg-brand-100 text-accent ring-2 ring-brand-600 ring-inset'
+                        : 'bg-surface text-ink-900 ring-1 ring-ink-200 ring-inset hover:bg-ink-50 hover:ring-ink-300'
+                    }`}
                   >
-                    {index + 1}
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-medium ${
+                        selected ? 'bg-brand-600 text-white' : 'bg-ink-100 text-ink-900'
+                      }`}
+                    >
+                      {LETTERS[index]}
+                    </span>
+                    <RichText text={choice.text} className="flex-1" />
+                    {selected && <Icon name="checkCircle" />}
                   </button>
                 );
               })}
             </div>
-            <div className="mt-3.5 flex gap-4 text-xs text-ink-500">
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-[3px] bg-brand-600" />
-                {t('take.legendAnswered')}
+            <p className="mt-3 text-xs text-ink-500">
+              {t('take.clearHint')}{' '}
+              <span className="pointer-coarse:hidden">
+                {t('take.keysHint', { last: LETTERS[question.choices.length - 1] })}
               </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-[3px] border-2 border-ink-300" />
-                {t('take.legendOpen')}
-              </span>
+            </p>
+
+            <div className="mt-6 hidden justify-between gap-3 border-t border-ink-200 pt-4 sm:flex">
+              {steps}
             </div>
-          </nav>
-          {session.help_enabled && (
-            <HelpChat attemptId={session.attempt_id} questionId={question.question_id} />
-          )}
-          <div className="rounded-[20px] border border-gold-200 bg-gold-50 p-5">
-            <p className="text-sm font-bold text-gold-900">{t('take.fairTitle')}</p>
-            <p className="mt-1.5 text-sm leading-relaxed text-[#5A3A10]">{t('take.fairBody')}</p>
-          </div>
-        </aside>
-      </div>
-    </div>
+            <div className="fixed inset-x-0 bottom-0 z-20 flex justify-between gap-3 border-t border-ink-200 bg-surface px-4 py-3 sm:hidden">
+              {steps}
+            </div>
+          </Card>
+
+          <aside className="flex min-w-0 flex-col gap-6">
+            <Card as="nav" aria-label={t('take.goTo')} className="rounded-2xl p-5 sm:p-6">
+              <h2 className="leading-6 font-semibold text-ink-900">{t('take.navTitle')}</h2>
+              <p className="text-sm text-ink-500">
+                {t('take.navSummary', {
+                  answered: answeredCount,
+                  total: questions.length,
+                  left: questions.length - answeredCount,
+                })}
+              </p>
+              <div className="mt-5 grid grid-cols-5 gap-2.5">
+                {questions.map((q, index) => {
+                  const answered = isAnswered(answers[q.question_id]);
+                  const here = index === current;
+                  return (
+                    <button
+                      key={q.question_id}
+                      type="button"
+                      onClick={() => setCurrent(index)}
+                      aria-current={here ? 'step' : undefined}
+                      aria-label={t(answered ? 'take.navAnswered' : 'take.navOpen', {
+                        n: index + 1,
+                      })}
+                      className={`h-10 rounded-lg text-sm font-medium transition-colors pointer-coarse:h-11 ${
+                        here
+                          ? 'bg-brand-100 text-accent ring-2 ring-brand-600 ring-inset'
+                          : answered
+                            ? 'bg-good-soft text-good'
+                            : 'bg-ink-100 text-ink-900 hover:bg-ink-200'
+                      }`}
+                    >
+                      {index + 1}
+                    </button>
+                  );
+                })}
+              </div>
+              <ul className="mt-5 space-y-2 border-t border-ink-200 pt-4 text-xs font-medium text-ink-500">
+                {[
+                  ['take.legendAnswered', 'bg-good-soft ring-1 ring-good-strong/40'],
+                  ['take.legendHere', 'bg-brand-100 ring-1 ring-brand-600'],
+                  ['take.legendOpen', 'bg-ink-100 ring-1 ring-ink-300'],
+                ].map(([label, dot]) => (
+                  <li key={label} className="flex items-center gap-2">
+                    <span className={`h-3 w-3 rounded-full ${dot}`} />
+                    {t(label)}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+            {session.help_enabled && (
+              <HelpChat attemptId={session.attempt_id} questionId={question.question_id} />
+            )}
+            <p className="flex gap-2.5 px-1 text-xs leading-relaxed text-ink-500">
+              <Icon name="info" className="h-4 w-4" />
+              {t('take.fairBody')}
+            </p>
+          </aside>
+        </div>
+      </main>
+    </>
   );
 }

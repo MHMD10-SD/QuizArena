@@ -164,6 +164,30 @@ class QuizAttemptRow(AttemptSummary):
     rank: int | None  # leaderboard rank, only on each student's best attempt
 
 
+class QuizOverview(BaseModel):
+    quiz_id: int
+    participants: int  # distinct students
+    average: float | None  # 0 to 1, over the finished attempts
+
+
+class RecentResult(BaseModel):
+    attempt_id: int
+    student_name: str
+    quiz_title: str
+    ratio: float  # 0 to 1
+    finished_at: datetime
+
+
+class TeacherOverview(BaseModel):
+    """Figures of the teacher's dashboard, for all their quizzes at once."""
+
+    student_count: int
+    finished_count: int
+    average: float | None
+    quizzes: list[QuizOverview]  # only the ones with at least one attempt
+    recent: list[RecentResult]
+
+
 class QuizStatsOut(BaseModel):
     quiz_id: int
     quiz_title: str
