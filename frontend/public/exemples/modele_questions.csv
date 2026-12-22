@@ -1,0 +1,4 @@
+question;choice_a;choice_b;choice_c;choice_d;correct;difficulty;explanation
+Quel protocole attribue automatiquement une adresse IP ?;DNS;DHCP;ARP;ICMP;B;facile;DHCP distribue les adresses IP.
+Quel est le port par défaut de HTTPS ?;80;443;8080;22;443;moyen;
+Combien d'adresses d'hôtes contient un /26 ?;62;64;30;126;1;difficile;64 moins réseau et broadcast.

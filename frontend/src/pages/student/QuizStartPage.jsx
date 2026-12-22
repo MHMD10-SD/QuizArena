@@ -1,0 +1,91 @@
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { attemptApi, quizApi } from '../../api/endpoints';
+import { Button, Card, ErrorAlert, LoadingBlock } from '../../components/ui';
+import { useApiData } from '../../hooks/useApiData';
+import { useI18n } from '../../hooks/useI18n';
+import { formatDuration, formatNumber, formatPoints } from '../../utils/format';
+
+export function QuizStartPage() {
+  const { quizId } = useParams();
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const { data, error, loading, reload } = useApiData(
+    () => Promise.all([quizApi.get(quizId), attemptApi.mine()]),
+    [quizId],
+  );
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState(null);
+
+  async function handleStart() {
+    setStarting(true);
+    setStartError(null);
+    try {
+      const session = await attemptApi.start(quizId);
+      navigate(`/attempts/${session.attempt_id}`, { replace: true });
+    } catch (err) {
+      setStartError(err);
+      setStarting(false);
+    }
+  }
+
+  if (loading && !data) return <LoadingBlock />;
+  if (error) return <ErrorAlert error={error} onRetry={reload} />;
+
+  const [quiz, attempts] = data;
+  const running = attempts.find((a) => a.quiz_id === quiz.id && a.status === 'in_progress');
+  const remaining = Math.max(0, quiz.max_attempts - quiz.attempts_used);
+  const canStart = Boolean(running) || remaining > 0;
+  const drawn = quiz.easy_count + quiz.medium_count + quiz.hard_count > 0;
+
+  return (
+    <div className="mx-auto max-w-2xl">
+      <Link to="/student" className="text-sm font-medium text-brand-600 hover:underline">
+        {t('quizStart.back')}
+      </Link>
+      <Card className="mt-3 p-6">
+        <h1 className="text-2xl font-bold text-ink-900">{quiz.title}</h1>
+        <p className="text-sm text-ink-500">{t('common.by', { name: quiz.owner_name })}</p>
+        {quiz.description && (
+          <p className="mt-4 whitespace-pre-line text-ink-700">{quiz.description}</p>
+        )}
+
+        <ul className="mt-6 space-y-2 rounded-lg bg-ink-50 p-4 text-sm text-ink-700">
+          <li>
+            {t('quizStart.ruleDuration', { duration: formatDuration(quiz.duration_seconds) })}
+          </li>
+          <li>
+            {t(drawn ? 'quizStart.ruleQuestionsDrawn' : 'quizStart.ruleQuestions', {
+              count: quiz.questions_per_attempt,
+            })}
+          </li>
+          <li>
+            {t('quizStart.ruleScoring', {
+              plus: formatPoints(quiz.points_correct),
+              minus: formatPoints(-quiz.penalty_wrong),
+              max: formatNumber(quiz.max_score),
+            })}
+          </li>
+          <li>{t('quizStart.ruleAutosave')}</li>
+          <li>{t('quizStart.ruleAttempts', { left: remaining, max: quiz.max_attempts })}</li>
+          {quiz.max_attempts > 1 && <li>{t('quizStart.ruleReview')}</li>}
+        </ul>
+
+        {startError && (
+          <div className="mt-4">
+            <ErrorAlert error={startError} title={t('quizStart.startFailed')} />
+          </div>
+        )}
+        <div className="mt-6 flex justify-end">
+          <Button size="lg" onClick={handleStart} loading={starting} disabled={!canStart}>
+            {running
+              ? t('quizStart.resumeButton')
+              : canStart
+                ? t('quizStart.startButton')
+                : t('quizStart.exhausted')}
+          </Button>
+        </div>
+      </Card>
+    </div>
+  );
+}
