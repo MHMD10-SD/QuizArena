@@ -37,6 +37,7 @@ Le préfixe `postgres://` ou `postgresql://` est converti automatiquement vers l
 | `FORWARDED_ALLOW_IPS` | `*` (le proxy de Render fournit la vraie IP du client, utilisée par les limites de connexion) | oui |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `60` | non |
 | `SESSION_MAX_HOURS` | `12` (durée maximale d'une session renouvelée automatiquement) | non |
+| `GOOGLE_CLIENT_ID` | identifiant client Google (voir « Connexion avec Google ») ; vide = connexion avec Google désactivée | non |
 | `NETWORK_MARGIN_SECONDS` | `10` | non |
 | `OPENTDB_TIMEOUT_SECONDS` | `5` | non |
 | `ENVIRONMENT` | `production` | non |
@@ -100,6 +101,24 @@ Cet administrateur peut ensuite donner le rôle d'enseignant depuis la page « U
 1. Mettre l'URL Vercel définitive dans `CORS_ORIGINS` sur Render (le service redémarre).
 2. Ouvrir l'URL Vercel, se connecter avec un compte de démonstration du README.
 
+### Connexion avec Google (facultatif, gratuit)
+
+1. Sur <https://console.cloud.google.com>, créer un projet, par exemple `QuizArena`.
+2. *Google Auth Platform → Get started* : nom de l'application, email de contact, audience **External**. Dans
+   *Audience*, cliquer sur **Publish app** : en mode « Testing », seuls les testeurs déclarés peuvent se connecter.
+   L'application ne demande que le nom et l'email, Google n'exige donc pas de validation.
+3. *Clients → Create client → Web application*, puis dans **Authorized redirect URIs** ajouter exactement :
+   - `https://quizarena-indol.vercel.app/login`
+   - `http://localhost:5173/login` (développement) et `http://localhost:8080/login` (Docker)
+4. Copier le **Client ID** (`….apps.googleusercontent.com`). Il est public. Le *client secret* ne sert pas : ne le mettre
+   nulle part.
+5. Donner cette même valeur aux deux côtés, puis redéployer l'API **avant** le site :
+   - Render : variable `GOOGLE_CLIENT_ID` ;
+   - Vercel : `npx vercel env add VITE_GOOGLE_CLIENT_ID production` ;
+   - en local : `GOOGLE_CLIENT_ID` dans `backend/.env` et `VITE_GOOGLE_CLIENT_ID` dans `frontend/.env.local`.
+
+Un changement chez Google peut mettre de quelques minutes à quelques heures à s'appliquer.
+
 ## 5. Variante : tout héberger avec Docker
 
 `docker-compose.yml` (racine) lance PostgreSQL, l'API et le site sur n'importe quelle machine avec Docker :
@@ -122,4 +141,6 @@ Les images (`backend/Dockerfile`, `frontend/Dockerfile`) tournent sans droits ro
 | Bannière « Réveil du serveur… » pendant ~30-60 s | Normal : le service gratuit Render dormait. |
 | Erreur réseau / CORS dans la console | `CORS_ORIGINS` ne contient pas exactement l'URL Vercel (https, sans `/` final). |
 | 500 au démarrage de Render | `DATABASE_URL` absent/incorrect ou `JWT_SECRET_KEY` < 32 caractères (voir les logs Render). |
+| Google affiche « redirect_uri_mismatch » | L'adresse `https://…/login` du site ne figure pas, à l'identique, dans *Authorized redirect URIs*. |
+| « La connexion avec Google n'est pas activée sur ce serveur » | `GOOGLE_CLIENT_ID` manque sur Render (le bouton, lui, dépend de Vercel). |
 | Page 404 en rechargeant une URL du frontend | `vercel.json` absent du dossier `frontend`. |

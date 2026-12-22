@@ -7,6 +7,9 @@ export const healthApi = {
 export const authApi = {
   login: (email, password) =>
     apiRequest('/api/auth/login', { method: 'POST', body: { email, password } }),
+  // `credential`: token signed by Google. `password`: only to connect an existing account.
+  google: (credential, nonce, password) =>
+    apiRequest('/api/auth/google', { method: 'POST', body: { credential, nonce, password } }),
   register: (data) => apiRequest('/api/auth/register', { method: 'POST', body: data }),
   me: () => apiRequest('/api/auth/me'),
   // New token for a session in use (the previous one stays valid until it expires).

@@ -12,6 +12,7 @@ x-api-env: &api-env
   CORS_ORIGINS: http://localhost:8080
   ENVIRONMENT: development
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
 
 services:
   db:
@@ -45,6 +46,7 @@ services:
       context: ./frontend
       args:
         VITE_API_URL: http://localhost:8000
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     environment:
       API_ORIGIN: http://localhost:8000
     depends_on:

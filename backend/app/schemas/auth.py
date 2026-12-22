@@ -68,6 +68,19 @@ class LoginRequest(BaseModel):
         return value.lower()
 
 
+class GoogleSignIn(BaseModel):
+    """`credential`: ID token signed by Google. `nonce`: random value whose SHA-256 (base64url) was
+    sent to Google. `password`: only to connect Google to an account that already uses the email."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    credential: str = Field(
+        max_length=4096, pattern=r"^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$"
+    )  # a signed JWT
+    nonce: str = Field(min_length=32, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
+    password: str | None = Field(default=None, min_length=1, max_length=128)
+
+
 class ProfileUpdate(BaseModel):
     """What a user may change on their own profile. Email and role are not editable here."""
 
@@ -97,6 +110,8 @@ class UserOut(BaseModel):
     role: UserRole
     created_at: datetime
     must_change_password: bool
+    has_password: bool
+    google_linked: bool
 
 
 class TokenResponse(BaseModel):

@@ -64,6 +64,12 @@ export function AuthProvider({ children }) {
     [handleTokenResponse],
   );
 
+  const loginWithGoogle = useCallback(
+    async (credential, nonce, password) =>
+      handleTokenResponse(await authApi.google(credential, nonce, password)),
+    [handleTokenResponse],
+  );
+
   const register = useCallback(
     async (data) => handleTokenResponse(await authApi.register(data)),
     [handleTokenResponse],
@@ -194,6 +200,7 @@ export function AuthProvider({ children }) {
       sessionMessage,
       endedSession,
       login,
+      loginWithGoogle,
       register,
       logout,
       updateProfile,
@@ -205,6 +212,7 @@ export function AuthProvider({ children }) {
       sessionMessage,
       endedSession,
       login,
+      loginWithGoogle,
       register,
       logout,
       updateProfile,

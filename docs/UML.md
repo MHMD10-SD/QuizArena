@@ -27,9 +27,11 @@ flowchart LR
     Admin(["🛡️ Administrateur"])
     OTDB(["🌐 Open Trivia DB<br/>(système externe)"])
     Claude(["🤖 API Claude — Anthropic<br/>(système externe)"])
+    Google(["🔑 Google — OpenID Connect<br/>(système externe)"])
 
     subgraph Systeme["Système QuizArena — périmètre du MVP"]
         UC1(("S'inscrire (compte étudiant)<br/>/ se connecter"))
+        UC18(("Se connecter<br/>avec Google"))
         UC16(("Gérer son profil<br/>(nom, mot de passe)"))
         UC14(("Donner ou retirer<br/>le rôle d'enseignant"))
         UC17(("Réinitialiser un mot<br/>de passe oublié"))
@@ -70,7 +72,9 @@ flowchart LR
     Etudiant --- UC13
     UC13 --- Claude
     UC5 --- OTDB
+    UC18 --- Google
 
+    UC18 -. "«extend»" .-> UC1
     UC8 -. "«include»" .-> UC9
     UC8 -. "«include»" .-> UC10
     UC10 -. "«extend» temps écoulé :<br/>soumission automatique / refus" .-> UC8
@@ -92,11 +96,14 @@ classDiagram
         +int id
         +str email «unique»
         +str full_name
-        +str hashed_password «bcrypt»
+        +str hashed_password «bcrypt, optionnel»
+        +str google_sub «unique, optionnel»
         +UserRole role
         +int token_version
         +bool must_change_password
         +datetime created_at
+        +has_password() bool
+        +google_linked() bool
     }
 
     class Quiz {
@@ -262,7 +269,7 @@ classDiagram
     ChatMessage ..> ChatRole
 ```
 
-**Contraintes notables** : `users.email` unique ; `attempt_questions (attempt_id, question_id)` unique ;
+**Contraintes notables** : `users.email` et `users.google_sub` uniques ; `attempt_questions (attempt_id, question_id)` unique ;
 index unique **partiel** `attempts (quiz_id, student_id) WHERE status = 'in_progress'` (une seule tentative en cours par étudiant et par quiz) ;
 index sur toutes les clés étrangères et sur `quizzes.is_published`, `questions.difficulty`, `attempts (quiz_id, status)`.
 
@@ -465,6 +472,7 @@ flowchart LR
 
     OTDB["«système externe»<br/>Open Trivia DB<br/>opentdb.com"]
     Claude["«système externe»<br/>API Claude (Anthropic)<br/>modèle claude-haiku-5-5"]
+    Google["«système externe»<br/>Google (OpenID Connect)<br/>connexion facultative"]
     GitHub["«nœud» GitHub<br/>dépôt + GitHub Actions (CI)"]
     Dev["Poste d'un développeur<br/>CLI Vercel"]
 
@@ -473,6 +481,8 @@ flowchart LR
     Repos -- "TLS (sslmode=require)<br/>protocole PostgreSQL, psycopg 3<br/>Session pooler" --> DB
     Services -- "HTTPS GET, timeout 5 s" --> OTDB
     Services -- "HTTPS, SDK anthropic<br/>clé API côté serveur, timeout 60 s" --> Claude
+    Browser -- "HTTPS : redirection,<br/>retour avec un jeton signé" --> Google
+    Services -- "HTTPS GET, timeout 5 s<br/>clés publiques de signature" --> Google
     GitHub -- "déploiement du dernier commit,<br/>lancé depuis le tableau de bord Render" --> Api
     Dev -- "HTTPS : vercel deploy --prod" --> Static
 ```

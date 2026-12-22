@@ -11,6 +11,9 @@ COPY . .
 # Vite bakes the API address into the bundle at build time.
 ARG VITE_API_URL=http://localhost:8000
 ENV VITE_API_URL=${VITE_API_URL}
+# Optional: "Sign in with Google" (public client ID).
+ARG VITE_GOOGLE_CLIENT_ID=
+ENV VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID}
 RUN npm run build
 
 # ---- 2. Serve it

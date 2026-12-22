@@ -36,6 +36,14 @@ function AccountCard({ user }) {
           <dt className="text-ink-500">{t('profile.memberSince')}</dt>
           <dd className="font-medium text-ink-800">{formatDate(user.created_at)}</dd>
         </div>
+        {user.google_linked && (
+          <div className="mt-2 flex justify-between gap-3">
+            <dt className="text-ink-500">{t('profile.signInMethod')}</dt>
+            <dd className="font-medium text-ink-800">
+              {t(user.has_password ? 'profile.googleAndPassword' : 'profile.googleOnly')}
+            </dd>
+          </div>
+        )}
       </dl>
       <p className="mt-4 text-xs text-ink-500">{t('profile.emailLocked')}</p>
     </Card>
@@ -211,6 +219,17 @@ function PasswordForm() {
   );
 }
 
+/** Account created with Google: there is no password to change. */
+function NoPasswordCard() {
+  const { t } = useI18n();
+  return (
+    <Card>
+      <h2 className="text-lg font-bold text-ink-900">{t('profile.passwordTitle')}</h2>
+      <p className="mt-1 text-sm text-ink-500">{t('profile.noPassword')}</p>
+    </Card>
+  );
+}
+
 /** Every role: see the account, change the display name, change the password. */
 export function ProfilePage() {
   const { user } = useAuth();
@@ -236,7 +255,7 @@ export function ProfilePage() {
         </div>
         <div className="space-y-6">
           {!user.must_change_password && <NameForm user={user} />}
-          <PasswordForm />
+          {user.has_password === false ? <NoPasswordCard /> : <PasswordForm />}
         </div>
       </div>
     </>

@@ -117,6 +117,16 @@ export const en = {
     noAccount: 'No account yet?',
     createAccount: 'Create an account',
   },
+  google: {
+    or: 'or with your email',
+    signingIn: 'Signing in with Google…',
+    button: 'Continue with Google',
+    linkTitle: 'Connect your Google account',
+    linkBody:
+      'A QuizArena account already exists for {email}. Enter its password just once: after that, Google is all you need to log in.',
+    linkPassword: 'QuizArena password',
+    linkSubmit: 'Connect and log in',
+  },
   register: {
     studentNote:
       'Your account will be created as a student. An administrator can then give you the teacher role.',
@@ -535,6 +545,16 @@ export const en = {
     invalid_token: 'Invalid authentication token, please log in again.',
     token_expired: 'Session expired, please log in again.',
     invalid_credentials: 'Wrong email or password.',
+    google_disabled: 'Google login is not enabled on this server.',
+    google_unreachable: 'Google cannot be reached right now. Try again or use your password.',
+    google_invalid_credential:
+      'The Google login did not go through. Click the Google button again.',
+    google_email_unverified: 'Google has not verified the email address of this account.',
+    google_account_mismatch:
+      'This QuizArena account is already connected to another Google account.',
+    google_link_required:
+      'An account with this email already exists: enter its password to connect it to Google.',
+    no_password: 'This account logs in with Google, without a password.',
     email_taken: 'An account with this email already exists.',
     teacher_only: 'Only teachers can do this.',
     student_only: 'Only students can do this.',
@@ -669,6 +689,11 @@ export const en = {
     saveName: 'Save name',
     nameSaved: 'Name updated.',
     saveFailed: 'Could not save',
+    signInMethod: 'Login',
+    googleOnly: 'Google',
+    googleAndPassword: 'Google or password',
+    noPassword:
+      'You log in with Google: your QuizArena account has no password. To get one, ask an administrator.',
     passwordTitle: 'Password',
     passwordSubtitle: 'Changing your password signs you out on your other devices.',
     currentPassword: 'Current password',
@@ -693,6 +718,7 @@ export const en = {
     copied: 'Copied ✓',
     copyFailed: 'Copying is blocked here: select the password and copy it by hand.',
     auditPasswordReset: '{actor} reset {target}’s password',
+    auditGoogleLinked: '{actor} connected their account to Google',
     auditPasswordChanged: '{actor} changed their password',
     activityTitle: 'Recent activity',
     activitySubtitle: 'Log of sensitive actions: roles, passwords and quiz deletions.',

@@ -117,6 +117,16 @@ export const fr = {
     noAccount: 'Pas encore de compte ?',
     createAccount: 'Créer un compte',
   },
+  google: {
+    or: 'ou avec votre email',
+    signingIn: 'Connexion avec Google…',
+    button: 'Continuer avec Google',
+    linkTitle: 'Relier votre compte Google',
+    linkBody:
+      'Un compte QuizArena existe déjà avec {email}. Saisissez son mot de passe une seule fois : ensuite, Google suffira pour vous connecter.',
+    linkPassword: 'Mot de passe QuizArena',
+    linkSubmit: 'Relier et me connecter',
+  },
   register: {
     studentNote:
       'Votre compte sera créé en tant qu’étudiant. Un administrateur peut ensuite vous donner le rôle d’enseignant.',
@@ -546,6 +556,16 @@ export const fr = {
     invalid_token: 'Jeton d’authentification invalide, reconnectez-vous.',
     token_expired: 'Session expirée, reconnectez-vous.',
     invalid_credentials: 'Email ou mot de passe incorrect.',
+    google_disabled: 'La connexion avec Google n’est pas activée sur ce serveur.',
+    google_unreachable:
+      'Google est injoignable pour le moment. Réessayez ou utilisez votre mot de passe.',
+    google_invalid_credential:
+      'La connexion avec Google n’a pas abouti. Cliquez à nouveau sur le bouton Google.',
+    google_email_unverified: 'Google n’a pas vérifié l’adresse email de ce compte.',
+    google_account_mismatch: 'Ce compte QuizArena est déjà relié à un autre compte Google.',
+    google_link_required:
+      'Un compte existe déjà avec cet email : saisissez son mot de passe pour le relier à Google.',
+    no_password: 'Ce compte se connecte avec Google, sans mot de passe.',
     email_taken: 'Un compte existe déjà avec cet email.',
     teacher_only: 'Action réservée aux enseignants.',
     student_only: 'Action réservée aux étudiants.',
@@ -684,6 +704,11 @@ export const fr = {
     saveName: 'Enregistrer le nom',
     nameSaved: 'Nom mis à jour.',
     saveFailed: "Impossible d'enregistrer",
+    signInMethod: 'Connexion',
+    googleOnly: 'Google',
+    googleAndPassword: 'Google ou mot de passe',
+    noPassword:
+      'Vous vous connectez avec Google : votre compte QuizArena n’a pas de mot de passe. Pour en avoir un, demandez à un administrateur.',
     passwordTitle: 'Mot de passe',
     passwordSubtitle: 'Changer de mot de passe déconnecte vos autres appareils.',
     currentPassword: 'Mot de passe actuel',
@@ -708,6 +733,7 @@ export const fr = {
     copied: 'Copié ✓',
     copyFailed: 'Copie impossible ici : sélectionnez le mot de passe et copiez-le à la main.',
     auditPasswordReset: '{actor} a réinitialisé le mot de passe de {target}',
+    auditGoogleLinked: '{actor} a relié son compte à Google',
     auditPasswordChanged: '{actor} a changé son mot de passe',
     activityTitle: 'Activité récente',
     activitySubtitle:

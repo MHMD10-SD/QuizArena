@@ -43,6 +43,9 @@ function AuditFeed({ refreshKey }) {
     if (event.action === 'password_changed') {
       return t('admin.auditPasswordChanged', { actor });
     }
+    if (event.action === 'google_linked') {
+      return t('admin.auditGoogleLinked', { actor });
+    }
     if (event.action === 'password_reset') {
       return t('admin.auditPasswordReset', {
         actor,

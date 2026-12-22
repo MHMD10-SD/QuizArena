@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     # Tokens are renewed while the app is used, up to this long after the password was typed.
     session_max_hours: int = Field(default=12, ge=1, le=24 * 7)
 
+    # "Sign in with Google": the web client ID (public, not a secret). Empty = button and route off.
+    google_client_id: str | None = None
+
     # Brute-force protection (counted in the database, so it survives restarts)
     login_max_failures_per_email: int = Field(default=5, ge=1, le=100)
     login_max_failures_per_ip: int = Field(default=20, ge=1, le=1000)

@@ -39,3 +39,28 @@ def test_serve_migrate_brings_an_empty_database_up_to_date(tmp_path):
     assert result.returncode == 0, result.stderr
     tables = set(inspect(create_engine(url)).get_table_names())
     assert {"users", "quizzes", "attempts", "auth_attempts", "alembic_version"} <= tables
+
+
+def test_google_only_accounts_survive_a_downgrade(tmp_path):
+    url = f"sqlite:///{(tmp_path / 'google.db').as_posix()}"
+    code = """
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import text
+from app.core.database import engine
+
+config = Config("alembic.ini")
+command.upgrade(config, "head")
+with engine.begin() as db:
+    db.execute(text(
+        "INSERT INTO users (email, full_name, role, google_sub, created_at) "
+        "VALUES ('n@gmail.com', 'Nadia', 'student', 'g-1', '2026-12-22')"
+    ))
+command.downgrade(config, "0004")
+with engine.begin() as db:
+    print(db.execute(text("SELECT hashed_password FROM users")).scalar_one())
+command.upgrade(config, "head")
+"""
+    result = run_python(code, url)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "!"  # not a bcrypt hash: no password can match it

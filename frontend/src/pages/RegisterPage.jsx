@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { AuthShell } from '../components/AuthShell';
+import { GoogleSignIn } from '../components/GoogleSignIn';
 import { Button, ErrorAlert, Field } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { useI18n } from '../hooks/useI18n';
@@ -67,61 +68,62 @@ export function RegisterPage() {
 
   return (
     <AuthShell title={t('register.title')} tagline={t('register.tagline')}>
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <ErrorAlert error={submitError} title={t('register.failed')} />
+      <p className="mb-5 rounded-xl bg-brand-50 px-3.5 py-3 text-sm text-ink-700">
+        {t('register.studentNote')}
+      </p>
+      <GoogleSignIn>
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <ErrorAlert error={submitError} title={t('register.failed')} />
 
-        <p className="rounded-xl bg-brand-50 px-3.5 py-3 text-sm text-ink-700">
-          {t('register.studentNote')}
-        </p>
-
-        <Field label={t('register.fullName')} htmlFor="full_name" error={error('full_name')}>
-          <input
-            id="full_name"
-            autoComplete="name"
-            className={inputClass}
-            value={form.full_name}
-            onChange={(e) => update('full_name', e.target.value)}
-          />
-        </Field>
-        <Field label={t('register.email')} htmlFor="email" error={error('email')}>
-          <input
-            id="email"
-            type="email"
-            autoComplete="email"
-            className={inputClass}
-            value={form.email}
-            onChange={(e) => update('email', e.target.value)}
-          />
-        </Field>
-        <Field
-          label={t('register.password')}
-          htmlFor="password"
-          error={error('password')}
-          hint={t('register.passwordHint')}
-        >
-          <input
-            id="password"
-            type="password"
-            autoComplete="new-password"
-            className={inputClass}
-            value={form.password}
-            onChange={(e) => update('password', e.target.value)}
-          />
-        </Field>
-        <Field label={t('register.confirm')} htmlFor="confirm" error={error('confirm')}>
-          <input
-            id="confirm"
-            type="password"
-            autoComplete="new-password"
-            className={inputClass}
-            value={form.confirm}
-            onChange={(e) => update('confirm', e.target.value)}
-          />
-        </Field>
-        <Button type="submit" className="w-full" loading={submitting}>
-          {t('register.submit')}
-        </Button>
-      </form>
+          <Field label={t('register.fullName')} htmlFor="full_name" error={error('full_name')}>
+            <input
+              id="full_name"
+              autoComplete="name"
+              className={inputClass}
+              value={form.full_name}
+              onChange={(e) => update('full_name', e.target.value)}
+            />
+          </Field>
+          <Field label={t('register.email')} htmlFor="email" error={error('email')}>
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              className={inputClass}
+              value={form.email}
+              onChange={(e) => update('email', e.target.value)}
+            />
+          </Field>
+          <Field
+            label={t('register.password')}
+            htmlFor="password"
+            error={error('password')}
+            hint={t('register.passwordHint')}
+          >
+            <input
+              id="password"
+              type="password"
+              autoComplete="new-password"
+              className={inputClass}
+              value={form.password}
+              onChange={(e) => update('password', e.target.value)}
+            />
+          </Field>
+          <Field label={t('register.confirm')} htmlFor="confirm" error={error('confirm')}>
+            <input
+              id="confirm"
+              type="password"
+              autoComplete="new-password"
+              className={inputClass}
+              value={form.confirm}
+              onChange={(e) => update('confirm', e.target.value)}
+            />
+          </Field>
+          <Button type="submit" className="w-full" loading={submitting}>
+            {t('register.submit')}
+          </Button>
+        </form>
+      </GoogleSignIn>
       <p className="mt-4 text-center text-sm text-ink-500">
         {t('register.already')}{' '}
         <Link to="/login" className="font-semibold text-brand-600 hover:underline">

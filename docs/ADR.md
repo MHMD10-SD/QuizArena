@@ -87,6 +87,10 @@ direct depuis le navigateur.
 - **Sessions longues** : un quiz peut durer 4 h, plus que le jeton. Celui-ci est renouvelé pendant l'utilisation, et
   toujours pendant une tentative, dans la limite de 12 h après la saisie du mot de passe (`domain/session.py`). Un jeton
   de 4 h aurait été plus simple, mais laisserait ouverte une session oubliée sur un ordinateur partagé.
+- **Connexion avec Google** (facultative) : OpenID Connect par redirection. Le serveur vérifie le jeton signé par Google, puis
+  émet son propre JWT : le reste de l'application ne change pas. Le bouton officiel (script de Google) a été essayé puis
+  écarté, car il obligeait à autoriser les styles en ligne dans la CSP. Un compte existant n'est relié qu'après
+  confirmation de son mot de passe, car l'inscription ne vérifie pas les emails.
 - **Attribution des rôles** : l'inscription crée toujours un **étudiant** (le schéma refuse tout champ `role`).
   Seul un **administrateur** donne ou retire le rôle d'enseignant (`PATCH /api/admin/users/{id}/role`). Un
   administrateur ne peut ni changer son propre rôle (pas de verrouillage accidentel) ni modifier un autre
