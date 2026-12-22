@@ -66,6 +66,8 @@ class Settings(BaseSettings):
     llm_max_tokens: int = Field(default=16000, ge=256, le=64000)
     llm_timeout_seconds: float = Field(default=60.0, gt=0, le=600)
     chat_max_user_messages: int = Field(default=30, ge=1, le=500)  # per attempt: caps the cost
+    help_max_messages: int = Field(default=10, ge=1, le=100)  # per attempt, during the quiz
+    help_timeout_seconds: float = Field(default=20.0, gt=0, le=60)  # the clock is running
     chat_history_messages: int = Field(default=20, ge=2, le=200)  # sent back to the model
 
     @property

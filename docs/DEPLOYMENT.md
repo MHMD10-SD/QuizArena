@@ -44,6 +44,7 @@ Le préfixe `postgres://` ou `postgresql://` est converti automatiquement vers l
 | `ANTHROPIC_API_KEY` | clé API Anthropic (console.anthropic.com) pour l'assistant IA ; vide = assistant désactivé | non |
 | `LLM_MODEL` | `claude-haiku-5-5` | non |
 | `CHAT_MAX_USER_MESSAGES` | `30` (questions par tentative, plafonne le coût) | non |
+| `HELP_MAX_MESSAGES` | `10` (questions pendant un quiz, si l'enseignant autorise l'aide IA) | non |
 
 3. Déployer, puis vérifier `https://<service>.onrender.com/health` → `{"status":"ok"}` et la documentation sur `/docs`.
    Les migrations sont appliquées automatiquement à chaque démarrage.

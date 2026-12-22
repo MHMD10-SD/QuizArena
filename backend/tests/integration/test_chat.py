@@ -15,7 +15,7 @@ def llm(monkeypatch):
     """Pretend an API key is configured and record what would be sent to Claude."""
     calls = []
 
-    def fake_reply(system, turns):
+    def fake_reply(system, turns, **_options):
         calls.append({"system": system, "turns": list(turns)})
         return f"Réponse {len(calls)}"
 
@@ -108,7 +108,7 @@ def test_failed_llm_call_stores_nothing(client, student, published_quiz, llm, mo
     attempt_id = finish_attempt(client, student, published_quiz["id"])
     url = f"/api/attempts/{attempt_id}/chat"
 
-    def busy(_system, _turns):
+    def busy(_system, _turns, **_options):
         raise ExternalServiceError("busy", "llm_busy")
 
     monkeypatch.setattr(llm_client, "generate_reply", busy)

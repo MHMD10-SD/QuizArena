@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useBlocker, useNavigate, useParams } from 'react-router';
 import { attemptApi } from '../../api/endpoints';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { HelpChat } from '../../components/HelpChat';
 import { RichText } from '../../components/RichText';
 import { Alert, Badge, Button, ErrorAlert, LoadingBlock } from '../../components/ui';
 import { useApiData } from '../../hooks/useApiData';
@@ -408,6 +409,9 @@ function QuizRunner({ session }) {
               </span>
             </div>
           </nav>
+          {session.help_enabled && (
+            <HelpChat attemptId={session.attempt_id} questionId={question.question_id} />
+          )}
           <div className="rounded-[20px] border border-gold-200 bg-gold-50 p-5">
             <p className="text-sm font-bold text-gold-900">{t('take.fairTitle')}</p>
             <p className="mt-1.5 text-sm leading-relaxed text-[#5A3A10]">{t('take.fairBody')}</p>

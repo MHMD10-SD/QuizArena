@@ -2,6 +2,7 @@
 
 export const en = {
   common: {
+    close: 'Close',
     loading: 'Loading…',
     retry: 'Retry',
     errorTitle: 'Something went wrong',
@@ -106,7 +107,7 @@ export const en = {
     firstMessage: 'Write your first message to {name}.',
     about: 'About: {title}',
     removeQuiz: 'Remove',
-    placeholder: 'Your message (Enter to send, Shift+Enter for a new line)',
+    placeholder: 'Your message',
     send: 'Send',
     sending: 'Sending…',
     sendFailed: 'Message not sent',
@@ -244,6 +245,8 @@ export const en = {
     review: 'Review',
   },
   quizStart: {
+    ruleHelp:
+      'An AI assistant can explain the wording of a question, never the answer. Your teacher can read your exchanges.',
     ruleReview: 'The correct answers appear after your last attempt, or when the quiz is closed.',
     back: '← Available quizzes',
     ruleDuration:
@@ -413,6 +416,11 @@ export const en = {
     points: 'Points per correct answer',
     penalty: 'Penalty per wrong answer',
     maxAttempts: 'Max attempts',
+    help: 'Allow the AI assistant during the quiz',
+    helpHint:
+      'It rephrases the question, explains a word or recalls the rules, without giving the answer. You can read its exchanges with each student on their results page.',
+    helpUnavailable:
+      'The AI assistant is not enabled on this server (no API key): your students will see it as unavailable.',
     drawTitle: 'Random draw by difficulty',
     drawHint:
       'Number of questions drawn at random for each attempt. Leave all three at 0 to use every question of the quiz (in random order).',
@@ -516,6 +524,31 @@ export const en = {
     csvUnanswered: 'Unanswered',
     csvTime: 'Time taken',
   },
+  help: {
+    title: 'Help with the wording',
+    subtitle: 'AI assistant',
+    intro: 'An unclear word or sentence? The AI assistant explains the question, never the answer.',
+    open: 'Ask for help',
+    remaining: {
+      one: '{count} question left out of {max}',
+      other: '{count} questions left out of {max}',
+    },
+    notConfigured:
+      'The assistant is not available on this server right now. Your quiz goes on as normal.',
+    empty: 'What would you like to understand in the question on screen?',
+    suggestRephrase: 'Rephrase the question',
+    suggestWord: 'Explain the difficult words',
+    suggestScoring: 'How are points counted?',
+    thinking: 'The assistant is answering… You can go on with the quiz.',
+    placeholder: 'Your question about the wording',
+    send: 'Send',
+    sendFailed: 'Message not sent',
+    exhausted: 'You have used all your questions for this quiz.',
+    disclaimer: 'Your teacher can read these exchanges. AI can make mistakes.',
+    transcriptTitle: 'Help requested during the quiz',
+    transcriptBody:
+      'The student’s exchanges with the AI assistant, which only explains the wording.',
+  },
   tutor: {
     title: 'Discuss my results with the AI tutor',
     subtitle: 'Powered by Claude · ask anything about this quiz',
@@ -588,6 +621,7 @@ export const en = {
     contact_not_found: 'You cannot write to this person.',
     too_many_messages: 'Too many messages sent. Wait a minute.',
     messages_not_for_admin: 'Messages are only for students and teachers.',
+    help_disabled: 'The teacher does not allow the assistant during this quiz.',
     email_taken: 'An account with this email already exists.',
     teacher_only: 'Only teachers can do this.',
     student_only: 'Only students can do this.',

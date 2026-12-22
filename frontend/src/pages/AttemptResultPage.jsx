@@ -1,5 +1,6 @@
 import { Link, useLocation, useParams } from 'react-router';
 import { attemptApi, quizApi } from '../api/endpoints';
+import { HelpTranscript } from '../components/HelpChat';
 import { RichText } from '../components/RichText';
 import { TutorChat } from '../components/TutorChat';
 import { Alert, Badge, ErrorAlert, LoadingBlock, StatCard } from '../components/ui';
@@ -290,6 +291,7 @@ export function AttemptResultPage() {
 
         <aside className="flex min-w-0 flex-[1_1_380px] flex-col gap-5">
           {isStudent && result.correction_available && <TutorChat attemptId={result.attempt_id} />}
+          {!isStudent && <HelpTranscript attemptId={result.attempt_id} />}
           <section className="rounded-[20px] border border-ink-200 bg-white p-5">
             <h2 className="text-[17px] font-bold">
               {t(isStudent ? 'result.askTeacher' : 'result.talkToStudent')}

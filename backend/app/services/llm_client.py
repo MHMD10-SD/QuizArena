@@ -8,6 +8,7 @@ The SDK is imported only when the tutor is actually used: it is the heaviest dep
 """
 
 import logging
+import threading
 from collections.abc import Sequence
 from functools import lru_cache
 from typing import TYPE_CHECKING
@@ -20,6 +21,11 @@ if TYPE_CHECKING:
     import anthropic
 
 logger = logging.getLogger("quizarena.llm")
+
+# FastAPI runs our routes in 40 threads. A whole class asking the AI at once must not take them
+# all: saving the answers of a running quiz comes first.
+MAX_PARALLEL_CALLS = 10
+_slots = threading.BoundedSemaphore(MAX_PARALLEL_CALLS)
 
 
 @lru_cache
@@ -34,8 +40,9 @@ def _client() -> "anthropic.Anthropic":
     )
 
 
-def generate_reply(system: str, turns: Sequence[Turn]) -> str:
-    """Ask Claude for the next tutor message. `turns` must start with a user turn."""
+def generate_reply(system: str, turns: Sequence[Turn], *, timeout: float | None = None) -> str:
+    """Ask Claude for the next message. `turns` must start with a user turn. With a `timeout`
+    (seconds), there is a single try: better a quick failure than a long wait during a quiz."""
     settings = get_settings()
     if not settings.llm_enabled:
         raise ExternalServiceError(
@@ -43,11 +50,26 @@ def generate_reply(system: str, turns: Sequence[Turn]) -> str:
             "llm_not_configured",
         )
 
+    if not _slots.acquire(blocking=False):
+        raise ExternalServiceError(
+            "L'assistant IA est très sollicité : réessayez dans un instant.", "llm_busy"
+        )
+    try:
+        return _call(system, turns, timeout)
+    finally:
+        _slots.release()
+
+
+def _call(system: str, turns: Sequence[Turn], timeout: float | None) -> str:
     import anthropic  # noqa: PLC0415 - deferred, see the module docstring
 
+    settings = get_settings()
+    client = _client()
+    if timeout is not None:
+        client = client.with_options(timeout=timeout, max_retries=0)
     try:
         # Streaming + get_final_message() protects against HTTP timeouts on long answers.
-        with _client().messages.stream(
+        with client.messages.stream(
             model=settings.llm_model,
             max_tokens=settings.llm_max_tokens,
             system=system,

@@ -39,6 +39,18 @@ fournit la vraie adresse du client.
   peut encore refaire le quiz** (`app/domain/correction.py`) : sinon une première tentative vide donnerait le
   corrigé pour la suivante. L'assistant IA, qui connaît la correction, suit la même règle
   (`409 correction_locked`). Le temps est contrôlé par le serveur.
+- **Aide IA pendant un quiz** (`app/domain/exam_help.py`), fermée par défaut et autorisée quiz par quiz par
+  l'enseignant. Trois barrières, car un modèle de langage peut être poussé à désobéir :
+  1. il ne reçoit que l'énoncé de la question affichée, **jamais les choix proposés** ni la bonne réponse ;
+  2. ses consignes lui interdisent toute étape vers la réponse ;
+  3. le serveur relit chaque message : s'il cite un des choix, **bon ou mauvais**, ou désigne une lettre, il est
+     remplacé par un refus. Bloquer seulement le bon choix aurait permis de le deviner.
+
+  L'enseignant peut lire ces échanges sur la page de la copie. Dix questions au plus par tentative.
+- **Messagerie** (`app/services/message_service.py`) : un étudiant n'écrit qu'aux enseignants dont il peut passer ou
+  a passé un quiz, un enseignant qu'aux étudiants qui ont passé un des siens. Tout autre destinataire donne la même
+  réponse (404), que le compte existe ou non. Seuls les deux participants lisent les messages, pas l'administrateur ;
+  les adresses email ne sont pas montrées. 20 messages par minute et 2000 caractères au plus.
 - Le code affiché dans les questions est rendu comme du texte par React : aucun HTML n'est interprété.
 
 ## 3. Journal d'audit
@@ -86,7 +98,8 @@ CORS : seules l'URL du frontend en production et les adresses locales sont autor
 
 `tests/integration/test_security.py`, `tests/integration/test_admin.py`, `tests/unit/test_security_rules.py`,
 `tests/unit/test_role_rules.py`, `tests/integration/test_google_sign_in.py` (jetons falsifiés, volés, expirés ou
-destinés à une autre application) : blocage après 5 échecs (y compris avec le bon mot de passe) puis
+destinés à une autre application), `tests/unit/test_exam_help.py` et `tests/integration/test_help_during_quiz.py`
+(aucune réponse divulguée), `tests/integration/test_messages.py` (confidentialité) : blocage après 5 échecs (y compris avec le bon mot de passe) puis
 déblocage, remise à zéro après succès, limite par IP, limite d'inscriptions, jeton révoqué après
 déconnexion, jeton falsifié ou sans version refusé, en-têtes présents, journal d'audit, politique de
 mot de passe, garde-fou de production, règles de changement de rôle.
@@ -95,6 +108,9 @@ mot de passe, garde-fou de production, règles de changement de rôle.
 
 - Le jeton est conservé dans `localStorage` : la CSP stricte réduit fortement le risque XSS, mais un
   cookie `HttpOnly` + `SameSite=Strict` avec jeton de rafraîchissement serait plus robuste.
+- L'aide IA pendant un quiz peut encore donner un indice **sans citer un choix** (paraphrase, calcul intermédiaire) :
+  aucun filtre ne l'exclut totalement. D'où l'accord de l'enseignant, la limite de questions et la relecture possible.
+- Les messages sont stockés en clair dans la base : une personne qui y a accès peut les lire.
 - Le blocage par email permet à un tiers de bloquer un compte 15 minutes (compromis classique) ; un
   CAPTCHA après quelques échecs l'éviterait.
 - Le blocage par IP peut gêner un réseau partagé (salle de cours derrière une seule IP) : seuil de 20

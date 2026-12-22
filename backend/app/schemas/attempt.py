@@ -35,6 +35,7 @@ class AttemptSession(BaseModel):
     duration_seconds: int
     points_correct: float
     penalty_wrong: float
+    help_enabled: bool  # the teacher allows the AI help during this quiz
     questions: list[SessionQuestion]
 
 

@@ -145,6 +145,7 @@ def build_session(attempt: Attempt, now: datetime) -> AttemptSession:
         duration_seconds=attempt.quiz.duration_seconds,
         points_correct=float(attempt.quiz.points_correct),
         penalty_wrong=float(attempt.quiz.penalty_wrong),
+        help_enabled=attempt.quiz.help_enabled,
         questions=questions,
     )
 

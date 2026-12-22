@@ -16,6 +16,7 @@ function toForm(quiz) {
     easy_count: quiz ? String(quiz.easy_count) : '0',
     medium_count: quiz ? String(quiz.medium_count) : '0',
     hard_count: quiz ? String(quiz.hard_count) : '0',
+    help_enabled: quiz?.help_enabled ?? false,
   };
 }
 
@@ -53,6 +54,7 @@ function toPayload(form) {
     easy_count: Number(form.easy_count),
     medium_count: Number(form.medium_count),
     hard_count: Number(form.hard_count),
+    help_enabled: form.help_enabled,
   };
 }
 
@@ -210,6 +212,26 @@ export function QuizSettingsForm({ quiz, locked = false, submitLabel, onSubmit, 
           ))}
         </div>
       </fieldset>
+
+      <div className="rounded-lg border border-ink-200 p-4">
+        <label className="flex items-start gap-3">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-5 w-5 shrink-0 accent-brand-600"
+            checked={form.help_enabled}
+            onChange={(e) => update('help_enabled', e.target.checked)}
+          />
+          <span>
+            <span className="block text-sm font-semibold text-ink-700">{t('settings.help')}</span>
+            <span className="mt-0.5 block text-xs text-ink-500">{t('settings.helpHint')}</span>
+          </span>
+        </label>
+        {form.help_enabled && quiz && !quiz.ai_available && (
+          <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            {t('settings.helpUnavailable')}
+          </p>
+        )}
+      </div>
 
       <div className="flex flex-wrap items-center justify-end gap-3">
         {saved && <span className="text-sm text-emerald-600">{t('common.saved')}</span>}

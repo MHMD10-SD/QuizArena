@@ -20,6 +20,7 @@ Plateforme d'évaluations chronométrées avec correction automatique sécurisé
   importent des questions (CSV/JSON « sales » ou Open Trivia DB) et suivent les statistiques.
 * **Étudiants** : passent les quiz avec chronomètre, consultent leur correction et le classement,
   puis discutent de leurs résultats avec un assistant IA (Claude).
+* **Messagerie** privée entre les étudiants et les enseignants dont ils passent les quiz.
 
 Authentification : bouton **Authorize** (email + mot de passe) ou `POST /api/auth/login`.
 """

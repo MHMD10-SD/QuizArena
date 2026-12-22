@@ -22,12 +22,17 @@ class ChatMessageIn(BaseModel):
         return value
 
 
+class HelpMessageIn(ChatMessageIn):
+    question_id: int = Field(gt=0)  # the question on the student's screen
+
+
 class ChatMessageOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     role: ChatRole
     content: str
+    question_position: int | None
     created_at: datetime
 
 

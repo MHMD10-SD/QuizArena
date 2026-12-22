@@ -78,6 +78,7 @@ export function QuizStartPage() {
           <li>{t('quizStart.ruleAutosave')}</li>
           <li>{t('quizStart.ruleAttempts', { left: remaining, max: quiz.max_attempts })}</li>
           {quiz.max_attempts > 1 && <li>{t('quizStart.ruleReview')}</li>}
+          {quiz.help_enabled && quiz.ai_available && <li>{t('quizStart.ruleHelp')}</li>}
         </ul>
 
         {startError && (

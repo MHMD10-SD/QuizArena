@@ -55,6 +55,8 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 - 📈 Statistiques : moyenne, médiane, écart-type, taux de réussite, réussite par question, copie de chaque étudiant
 - 📄 **Export CSV des résultats** (rang, score, durée de chaque tentative), qui s'ouvre directement dans Excel ou LibreOffice
 - 📑 **Duplication d'un quiz** : la copie est un brouillon entièrement modifiable, même si l'original a déjà été passé
+- 💬 **Messagerie** : discussion privée avec chaque étudiant qui a passé un de ses quiz
+- 🆘 Peut autoriser, quiz par quiz, une **aide IA pendant l'épreuve**, et lire ce que chaque étudiant lui a demandé
 - 🏆 Consultation du classement
 
 ### 🎓 Étudiant
@@ -62,6 +64,8 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 - 🚪 Pendant un quiz, le menu disparaît et l'application demande confirmation avant de quitter
 - 📊 Score et rang dès la soumission ; correction détaillée **une fois les tentatives épuisées** (ou le quiz fermé)
 - 🤖 **Assistant IA (Claude Haiku 5.5)** : discussion des résultats avec un tuteur qui connaît les réponses et la correction (30 questions max par tentative, clé API côté serveur uniquement). Facultatif : sans `ANTHROPIC_API_KEY`, l'assistant s'affiche comme désactivé, **ce qui est le cas sur l'application en ligne**
+- 🆘 **Aide IA pendant le quiz**, si l'enseignant l'autorise : elle reformule l'énoncé, explique un mot ou rappelle les règles, **jamais la réponse** (10 questions max par tentative). Comme l'assistant ci-dessus, elle demande une clé `ANTHROPIC_API_KEY`
+- 💬 **Messagerie** : poser une question à l'enseignant d'un quiz, depuis la page du quiz ou de son résultat
 - 🏆 Classement (meilleure tentative par étudiant, départage au temps)
 
 ### 🛡️ Administrateur
@@ -279,8 +283,8 @@ npm test
 npm run build
 ```
 
-- ✅ **249 tests pytest** : 103 tests unitaires sur la logique métier pure (chrono, états, score, tirage, statistiques, import, sécurité…) et 146 tests d'intégration de bout en bout (HTTP → API → base de test). Définir `TEST_DATABASE_URL` pour les lancer sur PostgreSQL.
-- 🧩 **24 tests frontend** (`npm test`) : renouvellement de session, connexion avec Google, retour au quiz après reconnexion, affichage du code, export CSV.
+- ✅ **308 tests pytest** : 126 tests unitaires sur la logique métier pure (chrono, états, score, tirage, statistiques, import, sécurité…) et 182 tests d'intégration de bout en bout (HTTP → API → base de test). Définir `TEST_DATABASE_URL` pour les lancer sur PostgreSQL.
+- 🧩 **27 tests frontend** (`npm test`) : renouvellement de session, connexion avec Google, messagerie, retour au quiz après reconnexion, affichage du code, export CSV.
 - 🌍 `npm run i18n:check` vérifie que le français et l'anglais ont les mêmes clés et paramètres et que chaque code d'erreur du backend est traduit.
 - 🤖 La CI GitHub Actions (`.github/workflows/ci.yml`) exécute à chaque push / PR : black, ruff, pytest (SQLite **et** PostgreSQL), migrations + seed sur PostgreSQL, Prettier, ESLint, vérification i18n, tests et build du frontend, puis construction et démarrage de la pile Docker complète.
 
@@ -294,6 +298,8 @@ Détails, tests et limites connues : [`docs/SECURITY.md`](docs/SECURITY.md).
 - 🔑 Déconnexion qui révoque le jeton côté serveur ; une session inactive se ferme seule, 12 h maximum sinon (sauf quiz en cours)
 - 🟦 Connexion avec Google vérifiée côté serveur (signature, destinataire, expiration, nonce, email vérifié), sans script Google dans nos pages
 - 🙈 Corrigé refusé par l'API tant qu'une nouvelle tentative est possible
+- 🆘 Aide IA pendant le quiz : l'IA ne reçoit jamais les choix proposés, et le serveur bloque toute réponse qui en cite un
+- 💬 Messages lisibles par leurs deux auteurs seulement ; un étudiant ne peut écrire qu'aux enseignants dont il passe les quiz
 - 🧾 Export CSV protégé contre l'injection de formules (nom d'étudiant commençant par `=`)
 - 🔒 Refus des mots de passe courants ou contenant le nom / l'email
 - 📜 Journal d'audit des actions sensibles
@@ -389,6 +395,8 @@ QuizArena/
 - [x] ⏳ Sessions prolongées pendant les quiz longs
 - [x] 📑 Duplication de quiz et export CSV
 - [x] 🟦 Connexion avec Google
+- [x] 💬 Messagerie entre étudiants et enseignants
+- [x] 🆘 Aide IA pendant le quiz, sans donner les réponses
 - [ ] 📝 Rapports de sprint
 - [ ] 🎤 Support de présentation
 

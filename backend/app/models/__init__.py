@@ -5,6 +5,7 @@ from app.models.base import Base
 from app.models.chat import ChatMessage
 from app.models.enums import (
     AttemptStatus,
+    ChatKind,
     ChatRole,
     Difficulty,
     ImportSource,
@@ -24,6 +25,7 @@ __all__ = [
     "AuditEvent",
     "AuthAttempt",
     "Base",
+    "ChatKind",
     "ChatMessage",
     "ChatRole",
     "Choice",

@@ -107,6 +107,14 @@ export const chatApi = {
       body: { message, language },
       timeoutMs: 120000, // the model may take a while on long answers
     }),
+  // During the quiz: explanations on the wording only.
+  help: (attemptId) => apiRequest(`/api/attempts/${attemptId}/help`),
+  askHelp: (attemptId, questionId, message, language) =>
+    apiRequest(`/api/attempts/${attemptId}/help`, {
+      method: 'POST',
+      body: { message, language, question_id: questionId },
+      timeoutMs: 30000, // the server gives up after 20 s: the clock is running
+    }),
 };
 
 export const attemptApi = {

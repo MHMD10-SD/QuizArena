@@ -2,6 +2,7 @@
 
 export const fr = {
   common: {
+    close: 'Fermer',
     loading: 'Chargement…',
     retry: 'Réessayer',
     errorTitle: 'Une erreur est survenue',
@@ -106,7 +107,7 @@ export const fr = {
     firstMessage: 'Écrivez votre premier message à {name}.',
     about: 'À propos de : {title}',
     removeQuiz: 'Retirer',
-    placeholder: 'Votre message (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)',
+    placeholder: 'Votre message',
     send: 'Envoyer',
     sending: 'Envoi…',
     sendFailed: 'Message non envoyé',
@@ -244,6 +245,8 @@ export const fr = {
     review: 'Correction',
   },
   quizStart: {
+    ruleHelp:
+      'Un assistant IA peut vous expliquer l’énoncé d’une question, jamais la réponse. Votre enseignant peut lire vos échanges.',
     ruleReview:
       'Les bonnes réponses s’affichent après votre dernière tentative, ou quand le quiz est fermé.',
     back: '← Quiz disponibles',
@@ -413,6 +416,11 @@ export const fr = {
     points: 'Points / bonne réponse',
     penalty: 'Pénalité / mauvaise',
     maxAttempts: 'Tentatives max.',
+    help: 'Autoriser l’assistant IA pendant le quiz',
+    helpHint:
+      'Il reformule l’énoncé, explique un mot ou rappelle les règles, sans donner la réponse. Vous pouvez lire ses échanges avec chaque étudiant sur la page de sa copie.',
+    helpUnavailable:
+      'L’assistant IA n’est pas activé sur ce serveur (aucune clé API) : vos étudiants le verront comme indisponible.',
     drawTitle: 'Tirage aléatoire par difficulté',
     drawHint:
       'Nombre de questions tirées au hasard pour chaque tentative. Laissez les trois valeurs à 0 pour utiliser toutes les questions du quiz (dans un ordre aléatoire).',
@@ -519,6 +527,30 @@ export const fr = {
     csvUnanswered: 'Sans réponse',
     csvTime: 'Temps passé',
   },
+  help: {
+    title: 'Aide sur l’énoncé',
+    subtitle: 'Assistant IA',
+    intro: 'Un mot ou une phrase pas clairs ? L’assistant IA explique l’énoncé, jamais la réponse.',
+    open: 'Demander de l’aide',
+    remaining: {
+      one: '{count} question restante sur {max}',
+      other: '{count} questions restantes sur {max}',
+    },
+    notConfigured:
+      'L’assistant n’est pas disponible sur ce serveur pour le moment. Votre quiz continue normalement.',
+    empty: 'Que voulez-vous comprendre dans la question affichée ?',
+    suggestRephrase: 'Reformule la question',
+    suggestWord: 'Explique les mots difficiles',
+    suggestScoring: 'Comment sont comptés les points ?',
+    thinking: 'L’assistant répond… Vous pouvez continuer le quiz.',
+    placeholder: 'Votre question sur l’énoncé',
+    send: 'Envoyer',
+    sendFailed: 'Message non envoyé',
+    exhausted: 'Vous avez utilisé toutes vos questions pour ce quiz.',
+    disclaimer: 'Votre enseignant peut lire ces échanges. L’IA peut se tromper.',
+    transcriptTitle: 'Aide demandée pendant le quiz',
+    transcriptBody: 'Échanges de l’étudiant avec l’assistant IA, qui n’explique que l’énoncé.',
+  },
   tutor: {
     title: 'Discuter de mes résultats avec l’assistant IA',
     subtitle: 'Propulsé par Claude · posez vos questions sur ce quiz',
@@ -599,6 +631,7 @@ export const fr = {
     contact_not_found: 'Vous ne pouvez pas écrire à cette personne.',
     too_many_messages: 'Trop de messages envoyés. Patientez une minute.',
     messages_not_for_admin: 'La messagerie est réservée aux étudiants et aux enseignants.',
+    help_disabled: 'L’enseignant n’autorise pas l’assistant pendant ce quiz.',
     email_taken: 'Un compte existe déjà avec cet email.',
     teacher_only: 'Action réservée aux enseignants.',
     student_only: 'Action réservée aux étudiants.',

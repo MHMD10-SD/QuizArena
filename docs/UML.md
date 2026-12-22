@@ -48,6 +48,8 @@ flowchart LR
         UC11(("Consulter sa correction"))
         UC12(("Consulter le classement"))
         UC13(("Discuter de ses résultats<br/>avec l'assistant IA"))
+        UC19(("Demander à l'IA d'expliquer<br/>l'énoncé (sans la réponse)"))
+        UC20(("Échanger des messages<br/>étudiant – enseignant"))
     end
 
     Enseignant --- UC1
@@ -70,11 +72,15 @@ flowchart LR
     Etudiant --- UC11
     Etudiant --- UC12
     Etudiant --- UC13
+    Etudiant --- UC20
+    Enseignant --- UC20
     UC13 --- Claude
+    UC19 --- Claude
     UC5 --- OTDB
     UC18 --- Google
 
     UC18 -. "«extend»" .-> UC1
+    UC19 -. "«extend» si l'enseignant l'autorise" .-> UC8
     UC8 -. "«include»" .-> UC9
     UC8 -. "«include»" .-> UC10
     UC10 -. "«extend» temps écoulé :<br/>soumission automatique / refus" .-> UC8
@@ -118,6 +124,7 @@ classDiagram
         +int medium_count
         +int hard_count
         +int max_attempts
+        +bool help_enabled
         +bool is_published
         +datetime created_at
         +datetime updated_at
@@ -202,9 +209,29 @@ classDiagram
         +datetime created_at
     }
 
+    class Conversation {
+        +int id
+        +int student_id
+        +int teacher_id
+        +int student_read_id
+        +int teacher_read_id
+        +datetime created_at
+    }
+
+    class DirectMessage {
+        +int id
+        +int conversation_id
+        +int sender_id
+        +int quiz_id «optionnel»
+        +str content
+        +datetime created_at
+    }
+
     class ChatMessage {
         +int id
         +int attempt_id
+        +ChatKind kind
+        +int question_position «optionnel»
         +ChatRole role
         +str content
         +datetime created_at
@@ -241,6 +268,11 @@ classDiagram
         JSON
         OPENTDB
     }
+    class ChatKind {
+        <<enumeration>>
+        REVIEW
+        HELP
+    }
     class ChatRole {
         <<enumeration>>
         USER
@@ -258,6 +290,11 @@ classDiagram
     Quiz "1" *-- "0..*" ImportReport
     User "1" --> "0..*" ImportReport : auteur
     Attempt "1" *-- "0..*" ChatMessage : discussion IA
+    User "1" --> "0..*" Conversation : étudiant
+    User "1" --> "0..*" Conversation : enseignant
+    Conversation "1" *-- "0..*" DirectMessage
+    User "1" --> "0..*" DirectMessage : expéditeur
+    Quiz "0..1" <-- "0..*" DirectMessage : à propos de
     User "0..1" --> "0..*" AuditEvent : auteur (actor)
     User "0..1" --> "0..*" AuditEvent : cible (target)
 
@@ -267,9 +304,11 @@ classDiagram
     Attempt ..> AttemptStatus
     ImportReport ..> ImportSource
     ChatMessage ..> ChatRole
+    ChatMessage ..> ChatKind
 ```
 
 **Contraintes notables** : `users.email` et `users.google_sub` uniques ; `attempt_questions (attempt_id, question_id)` unique ;
+`conversations (student_id, teacher_id)` unique (une seule discussion par paire) ;
 index unique **partiel** `attempts (quiz_id, student_id) WHERE status = 'in_progress'` (une seule tentative en cours par étudiant et par quiz) ;
 index sur toutes les clés étrangères et sur `quizzes.is_published`, `questions.difficulty`, `attempts (quiz_id, status)`.
 
@@ -337,7 +376,9 @@ sequenceDiagram
 
 ### 3 bis. Séquence — discussion avec l'assistant IA (Claude)
 
-La clé API ne quitte jamais le serveur ; l'assistant ne s'ouvre qu'après la soumission (anti-triche).
+La clé API ne quitte jamais le serveur ; cet assistant, qui connaît la correction, ne s'ouvre qu'après la soumission
+(anti-triche). L'aide **pendant** le quiz est une autre discussion : le modèle n'y reçoit que l'énoncé, et le serveur
+bloque tout message qui cite un des choix (`domain/exam_help.py`).
 
 ```mermaid
 sequenceDiagram
