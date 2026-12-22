@@ -77,7 +77,10 @@ class AttemptResult(BaseModel):
     attempt_id: int
     quiz_id: int
     quiz_title: str
+    student_id: int
     student_name: str
+    teacher_id: int
+    teacher_name: str
     status: AttemptStatus
     started_at: datetime
     deadline_at: datetime

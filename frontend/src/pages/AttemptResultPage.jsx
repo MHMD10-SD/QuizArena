@@ -290,6 +290,21 @@ export function AttemptResultPage() {
 
         <aside className="flex min-w-0 flex-[1_1_380px] flex-col gap-5">
           {isStudent && result.correction_available && <TutorChat attemptId={result.attempt_id} />}
+          <section className="rounded-[20px] border border-ink-200 bg-white p-5">
+            <h2 className="text-[17px] font-bold">
+              {t(isStudent ? 'result.askTeacher' : 'result.talkToStudent')}
+            </h2>
+            <p className="mt-1 text-sm text-ink-600">
+              {isStudent ? result.teacher_name : result.student_name}
+            </p>
+            <Link
+              to={`/messages/${isStudent ? result.teacher_id : result.student_id}`}
+              state={{ quiz: { id: result.quiz_id, title: result.quiz_title } }}
+              className={`mt-3 ${buttonClass('secondary')}`}
+            >
+              {t('result.sendMessage')}
+            </Link>
+          </section>
           <MiniLeaderboard board={board} title={t('common.leaderboard')} />
           <Link
             to={`/quizzes/${result.quiz_id}/leaderboard`}

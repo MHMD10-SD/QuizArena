@@ -4,10 +4,10 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.models import Attempt, AttemptQuestion, AttemptStatus, Question
+from app.models import Attempt, AttemptQuestion, AttemptStatus, Question, Quiz
 
 _FULL_LOAD = (
-    joinedload(Attempt.quiz),
+    joinedload(Attempt.quiz).joinedload(Quiz.owner),
     joinedload(Attempt.student),
     selectinload(Attempt.items)
     .selectinload(AttemptQuestion.question)

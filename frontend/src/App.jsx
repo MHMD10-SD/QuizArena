@@ -7,6 +7,7 @@ import { AttemptResultPage } from './pages/AttemptResultPage';
 import { HomePage } from './pages/HomePage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { LoginPage } from './pages/LoginPage';
+import { MessagesPage } from './pages/MessagesPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -42,6 +43,19 @@ export default function App() {
             </RequireAuth>
           }
         />
+
+        {/* Students and teachers */}
+        {['messages', 'messages/:userId'].map((path) => (
+          <Route
+            key={path}
+            path={path}
+            element={
+              <RequireAuth role={['student', 'teacher']}>
+                <MessagesPage />
+              </RequireAuth>
+            }
+          />
+        ))}
 
         {/* Students */}
         <Route

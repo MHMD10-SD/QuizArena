@@ -30,6 +30,24 @@ export const authApi = {
     }),
 };
 
+export const messageApi = {
+  list: () => apiRequest('/api/messages', { background: true }),
+  unread: () => apiRequest('/api/messages/unread', { background: true }),
+  thread: (userId, after = 0) =>
+    apiRequest(`/api/messages/${userId}?after=${after}`, { background: after > 0 }),
+  send: (userId, content, quizId) =>
+    apiRequest(`/api/messages/${userId}`, {
+      method: 'POST',
+      body: { content, quiz_id: quizId ?? null },
+    }),
+  markRead: (userId, lastId) =>
+    apiRequest(`/api/messages/${userId}/read`, {
+      method: 'PUT',
+      body: { last_id: lastId },
+      background: true,
+    }),
+};
+
 export const quizApi = {
   list: () => apiRequest('/api/quizzes'),
   get: (quizId) => apiRequest(`/api/quizzes/${quizId}`),

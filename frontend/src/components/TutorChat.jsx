@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { chatApi } from '../api/endpoints';
 import { useApiData } from '../hooks/useApiData';
 import { useI18n } from '../hooks/useI18n';
-import { Alert, Button, ErrorAlert, Spinner } from './ui';
+import { ChatBubble, ChatComposer, ChatList } from './chat';
+import { Alert, ErrorAlert, Spinner } from './ui';
 
-const MAX_LENGTH = 2000;
 const SUGGESTIONS = ['tutor.suggestWrong', 'tutor.suggestHardest', 'tutor.suggestPlan'];
 
 /** Students discuss a finished attempt with the AI tutor (Claude, through our backend). */
@@ -17,37 +17,21 @@ export function TutorChat({ attemptId }) {
     reload,
     setData,
   } = useApiData(() => chatApi.get(attemptId), [attemptId]);
-  const [draft, setDraft] = useState('');
   const [pending, setPending] = useState(null); // message being sent, shown right away
   const [sendError, setSendError] = useState(null);
-  const listRef = useRef(null);
 
-  const messageCount = thread?.messages.length ?? 0;
-  useEffect(() => {
-    const list = listRef.current;
-    if (list) list.scrollTop = list.scrollHeight;
-  }, [messageCount, pending]);
-
-  async function send(text) {
-    const message = text.trim();
-    if (!message || pending) return;
+  async function send(message) {
+    if (pending) return false;
     setPending(message);
     setSendError(null);
-    setDraft('');
     try {
       setData(await chatApi.send(attemptId, message, lang));
+      return true;
     } catch (err) {
       setSendError(err);
-      setDraft(message); // give the text back so nothing is lost
+      return false;
     } finally {
       setPending(null);
-    }
-  }
-
-  function onKeyDown(event) {
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault();
-      send(draft);
     }
   }
 
@@ -61,7 +45,6 @@ export function TutorChat({ attemptId }) {
   if (error) return <ErrorAlert error={error} onRetry={reload} />;
 
   const exhausted = thread.remaining_messages <= 0;
-  const disabled = !thread.enabled || exhausted;
 
   return (
     <section
@@ -109,10 +92,9 @@ export function TutorChat({ attemptId }) {
 
       {thread.enabled && (
         <>
-          <div
-            ref={listRef}
-            className="max-h-[28rem] min-h-40 space-y-3.5 overflow-y-auto bg-[#FAFBFD] px-5 py-5"
-            aria-live="polite"
+          <ChatList
+            follow={`${thread.messages.length}-${pending ?? ''}`}
+            className="max-h-[28rem] min-h-40"
           >
             {thread.messages.length === 0 && !pending && (
               <div className="py-4 text-center">
@@ -132,17 +114,17 @@ export function TutorChat({ attemptId }) {
               </div>
             )}
             {thread.messages.map((message) => (
-              <ChatBubble key={message.id} role={message.role} text={message.content} />
+              <ChatBubble key={message.id} mine={message.role === 'user'} text={message.content} />
             ))}
             {pending && (
               <>
-                <ChatBubble role="user" text={pending} />
+                <ChatBubble mine text={pending} />
                 <div className="flex items-center gap-2 text-sm text-ink-500" role="status">
                   <Spinner className="h-4 w-4 text-brand-600" /> {t('tutor.thinking')}
                 </div>
               </>
             )}
-          </div>
+          </ChatList>
 
           <div className="border-t border-ink-200 p-4">
             {sendError && (
@@ -153,53 +135,17 @@ export function TutorChat({ attemptId }) {
             {exhausted ? (
               <p className="text-sm text-ink-500">{t('tutor.exhausted')}</p>
             ) : (
-              <form
-                className="flex items-end gap-2"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  send(draft);
-                }}
-              >
-                <label htmlFor="tutor-input" className="sr-only">
-                  {t('tutor.placeholder')}
-                </label>
-                <textarea
-                  id="tutor-input"
-                  rows={2}
-                  maxLength={MAX_LENGTH}
-                  value={draft}
-                  disabled={disabled || Boolean(pending)}
-                  onChange={(event) => setDraft(event.target.value)}
-                  onKeyDown={onKeyDown}
-                  placeholder={t('tutor.placeholder')}
-                  className="block min-h-12 w-full resize-y rounded-xl border-0 bg-white px-3 py-2.5 text-sm text-ink-900 ring-1 ring-ink-300 ring-inset placeholder:text-ink-400 focus:ring-2 focus:ring-brand-600 focus:ring-inset"
-                />
-                <Button type="submit" loading={Boolean(pending)} disabled={!draft.trim()}>
-                  {t('tutor.send')}
-                </Button>
-              </form>
+              <ChatComposer
+                id="tutor-input"
+                placeholder={t('tutor.placeholder')}
+                sendLabel={t('tutor.send')}
+                onSend={send}
+              />
             )}
             <p className="mt-2 text-xs text-ink-500">{t('tutor.disclaimer')}</p>
           </div>
         </>
       )}
     </section>
-  );
-}
-
-function ChatBubble({ role, text }) {
-  const mine = role === 'user';
-  return (
-    <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-      <div
-        className={`max-w-[85%] whitespace-pre-line rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-          mine
-            ? 'rounded-br-sm bg-brand-600 text-white'
-            : 'rounded-bl-sm border border-ink-200 bg-white text-ink-800'
-        }`}
-      >
-        {text}
-      </div>
-    </div>
   );
 }

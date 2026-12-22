@@ -45,7 +45,16 @@ export function QuizStartPage() {
       </Link>
       <Card className="mt-3 p-6">
         <h1 className="text-2xl font-bold text-ink-900">{quiz.title}</h1>
-        <p className="text-sm text-ink-500">{t('common.by', { name: quiz.owner_name })}</p>
+        <p className="flex flex-wrap items-center gap-x-3 text-sm text-ink-500">
+          {t('common.by', { name: quiz.owner_name })}
+          <Link
+            to={`/messages/${quiz.owner_id}`}
+            state={{ quiz: { id: quiz.id, title: quiz.title } }}
+            className="font-semibold text-brand-600 hover:underline"
+          >
+            {t('messages.writeTeacher')}
+          </Link>
+        </p>
         {quiz.description && (
           <p className="mt-4 whitespace-pre-line text-ink-700">{quiz.description}</p>
         )}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import {
   Link,
   NavLink,
@@ -8,20 +8,28 @@ import {
   useNavigate,
   useNavigationType,
 } from 'react-router';
-import { authApi } from '../api/endpoints';
+import { authApi, messageApi } from '../api/endpoints';
 import { useAuth } from '../hooks/useAuth';
 import { useI18n } from '../hooks/useI18n';
+import { usePolling } from '../hooks/usePolling';
+import { unreadMessages } from '../utils/messages';
 import { ColdStartBanner } from './ColdStartBanner';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 const NAV = {
   admin: [{ to: '/admin', label: 'nav.users' }],
-  teacher: [{ to: '/teacher', label: 'nav.myQuizzes' }],
+  teacher: [
+    { to: '/teacher', label: 'nav.myQuizzes' },
+    { to: '/messages', label: 'nav.messages', messages: true },
+  ],
   student: [
     { to: '/student', label: 'nav.availableQuizzes' },
     { to: '/student/attempts', label: 'nav.myResults' },
+    { to: '/messages', label: 'nav.messages', messages: true },
   ],
 };
+
+const UNREAD_POLL_MS = 30000;
 
 const OUTLINE_BUTTON =
   'inline-flex min-h-10 items-center rounded-[10px] border border-white/25 px-3.5 text-sm font-semibold transition-colors hover:bg-white/10';
@@ -70,14 +78,44 @@ function Avatar({ name }) {
   );
 }
 
+function UnreadBadge() {
+  const { t } = useI18n();
+  const count = useSyncExternalStore(unreadMessages.subscribe, unreadMessages.getSnapshot);
+  if (count === 0) return null;
+  return (
+    <span className="ml-2 rounded-full bg-gold-400 px-1.5 py-0.5 text-xs font-bold text-ink-900">
+      {count > 99 ? '99+' : count}
+      <span className="sr-only"> {t('messages.unread')}</span>
+    </span>
+  );
+}
+
 function NavLinks({ user }) {
   const { t } = useI18n();
   if (user.must_change_password) return null; // only the profile is reachable
-  return NAV[user.role].map(({ to, label }) => (
-    <NavLink key={to} to={to} end className={navClass}>
+  return NAV[user.role].map(({ to, label, messages }) => (
+    // `end`: the student home page stays inactive on its sub-pages, a conversation does not.
+    <NavLink key={to} to={to} end={!messages} className={navClass}>
       {t(label)}
+      {messages && <UnreadBadge />}
     </NavLink>
   ));
+}
+
+/** Refresh the unread badge: at login, then regularly, but never during a quiz. */
+function useUnreadMessages(user, active) {
+  const userId = user?.id;
+  const refresh = useCallback(() => {
+    messageApi
+      .unread()
+      .then(({ count }) => unreadMessages.set(count))
+      .catch(() => {}); // tried again at the next tick
+  }, []);
+  useEffect(() => {
+    if (active) refresh();
+    return () => unreadMessages.set(0); // the next person on this computer starts from zero
+  }, [userId, active, refresh]);
+  usePolling(refresh, UNREAD_POLL_MS, active);
 }
 
 function ProfileLink({ user }) {
@@ -123,7 +161,10 @@ function UserMenu({ user, onLogout }) {
         onClick={() => setOpen((value) => !value)}
         className="ml-auto flex min-h-11 items-center gap-2.5 rounded-[12px] pr-1 pl-3 text-sm font-semibold hover:bg-white/10 md:hidden"
       >
-        {t(open ? 'nav.closeMenu' : 'nav.menu')}
+        <span>
+          {t(open ? 'nav.closeMenu' : 'nav.menu')}
+          {!open && <UnreadBadge />}
+        </span>
         <Avatar name={user.full_name} />
       </button>
       {open && (
@@ -181,6 +222,10 @@ export function Layout() {
   const navigationType = useNavigationType();
   // During a quiz the menu gives way to a single exit (which asks first, see TakeQuizPage).
   const inQuiz = Boolean(useMatch('/attempts/:attemptId')) && Boolean(user);
+  useUnreadMessages(
+    user,
+    Boolean(user) && user.role !== 'admin' && !user.must_change_password && !inQuiz,
+  );
   // The visitors' home page lays out its own full-width sections.
   const fullWidth = pathname === '/' && !user;
 

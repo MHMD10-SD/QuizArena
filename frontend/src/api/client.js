@@ -54,7 +54,14 @@ export const slowRequests = {
 // ---------------------------------------------------------------- request
 export async function apiRequest(
   path,
-  { method = 'GET', body, formData, timeoutMs, skipUnauthorizedHandler = false } = {},
+  {
+    method = 'GET',
+    body,
+    formData,
+    timeoutMs,
+    skipUnauthorizedHandler = false,
+    background = false, // repeated on its own: never announced as a slow request
+  } = {},
 ) {
   const headers = {};
   if (authToken) headers.Authorization = `Bearer ${authToken}`;
@@ -70,6 +77,7 @@ export async function apiRequest(
   const timeout = setTimeout(() => controller.abort(), timeoutMs ?? DEFAULT_TIMEOUT_MS);
   let markedSlow = false;
   const slowTimer = setTimeout(() => {
+    if (background) return;
     markedSlow = true;
     setSlowCount(slowCount + 1);
   }, SLOW_REQUEST_MS);

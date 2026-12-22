@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import admin, attempts, auth, chat, imports, quizzes
+from app.api.routes import admin, attempts, auth, chat, imports, messages, quizzes
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.security_headers import install_security_headers
@@ -58,7 +58,7 @@ def create_app() -> FastAPI:
         return {"name": settings.app_name, "docs": "/docs", "health": "/health"}
 
     routers = (auth.router, quizzes.router, attempts.router, chat.router, imports.router)
-    for router in (*routers, admin.router):
+    for router in (*routers, messages.router, admin.router):
         app.include_router(router, prefix="/api")
 
     return app
