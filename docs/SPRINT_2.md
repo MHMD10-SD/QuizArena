@@ -1,7 +1,6 @@
 # Rapport de Sprint 2 (semaines 3-4)
 
-> **À COMPLÉTER** : dates de début et de fin du sprint. Les faits ci-dessous sont arrêtés au 21/12/2026 ; ajouter ce qui
-> aura été fait ensuite.
+> **À COMPLÉTER** : dates de début et de fin du sprint. Les faits ci-dessous sont arrêtés au 22/12/2026.
 
 ## Objectifs du sprint
 
@@ -12,7 +11,11 @@
 | Score pondéré, tirage par difficulté, classement et statistiques | Atteint : calculs en `Decimal`, export CSV des résultats en plus |
 | Déploiement Vercel + Render + Supabase, comptes de démonstration | Atteint : [application][app] et [API][api] en ligne, comptes dans le [README](../README.md) |
 
-Tests automatisés : 208 au 21/12 (102 unitaires, 106 d'intégration), contre 141 dans la première version du 17/12.
+Tests automatisés du backend : 312 au 22/12, contre 208 au 21/12 et 141 dans la première version du 17/12.
+
+**Ajouts du 22/12**, dans la [PR #23][pr23], en attente de relecture : connexion avec Google,
+messagerie entre étudiants et enseignants, aide IA pendant un quiz (sans jamais donner la réponse, désactivée par défaut)
+et nouvelle interface avec thème sombre.
 
 ## Tâches accomplies par membre
 
@@ -35,7 +38,9 @@ ci-dessus est celle déclarée par l'équipe.
 - **Réveil lent de l'API gratuite.** Render endort le service après 15 minutes. Dans un conteneur limité à 0,1 CPU, le
   démarrage est passé d'environ 84 s à 41 s : un seul processus au lieu de deux, et SDK de l'IA chargé à la demande.
 - **Étudiant déconnecté en plein quiz.** Le jeton durait 60 minutes alors qu'un quiz peut durer 4 heures.
-- **À COMPLÉTER** : ce qui a bloqué chaque membre (organisation, temps, outils, prise en main).
+- **Premier déploiement refusé par Render.** Le dossier racine `backend` n'avait pas été enregistré, donc
+  `requirements.txt` était introuvable. Solution : corriger ce réglage du service, puis relancer.
+- **À COMPLÉTER** : un obstacle vécu par SAIDI et un par BOULAININE, une phrase chacun.
 
 ## Changement de cap et leçons apprises
 
@@ -43,14 +48,14 @@ ci-dessus est celle déclarée par l'équipe.
 
 | Avant | Après | Raison |
 |---|---|---|
-| Base PostgreSQL chez Neon | Supabase, avec son API publique de données désactivée | **À COMPLÉTER** (pourquoi Supabase). API désactivée : elle exposerait les tables, dont celle des utilisateurs |
+| Base PostgreSQL chez Neon | Supabase, avec son API publique de données désactivée | Décidé pendant la mise en ligne, avant de créer la base : le sujet accepte les deux, et Supabase est aussi du PostgreSQL, donc aucun code à changer. API désactivée : elle exposerait les tables, dont celle des utilisateurs |
 | Correction affichée dès la soumission | Score seul tant qu'un nouvel essai est possible | Une première tentative vide donnait le corrigé pour la suivante |
 | Session de 60 minutes | Session renouvelée pendant l'utilisation, et toujours pendant un quiz ; 12 h maximum hors quiz | Un jeton de 4 h laisserait ouverte une session oubliée sur un ordinateur partagé |
 | Compte administrateur de démonstration créé avec les autres | En local uniquement, jamais sur le site public | Son mot de passe est public dans le README |
 | Installation manuelle seulement | Docker Compose en plus (base, API, site), testé par la CI | Bonus du sujet ; toute l'application se lance avec une commande |
 | Aucune IA dans le MVP | Assistant facultatif pour discuter de ses résultats | Écart assumé : cette API est payante, donc l'application fonctionne sans elle ([ADR-2](ADR.md)) |
 
-**Leçons apprises** (**À COMPLÉTER** : propositions tirées de l'historique, à valider ou à corriger par l'équipe)
+**Leçons apprises**
 
 - Une règle anti-triche se vérifie sur tout le parcours : le corrigé était bien caché pendant le quiz, mais pas entre
   deux tentatives.
@@ -61,6 +66,7 @@ ci-dessus est celle déclarée par l'équipe.
 [app]: https://quizarena-indol.vercel.app
 [api]: https://quizarena-api-s9sg.onrender.com/docs
 [pr22]: https://github.com/MHMD10-SD/QuizArena/pull/22
+[pr23]: https://github.com/MHMD10-SD/QuizArena/pull/23
 [c1]: https://github.com/MHMD10-SD/QuizArena/commit/8951df6
 [c2]: https://github.com/MHMD10-SD/QuizArena/commit/46e2577
 [c3]: https://github.com/MHMD10-SD/QuizArena/commit/60ea696
