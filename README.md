@@ -166,6 +166,14 @@ Version à jour, alignée sur le code : [`docs/UML.md`](docs/UML.md) (sources Me
 
 ---
 
+## 📄 Rapports
+
+- [Rapport final](docs/rapports/Quizarena_rapport%20final.pdf)
+- [Sprint 1](docs/rapports/Quizarena_sprint1.pdf)
+- [Sprint 2](docs/rapports/Quizarena_sprint2.pdf)
+
+---
+
 ## 🔗 Liens
 
 | Ressource | Lien |
