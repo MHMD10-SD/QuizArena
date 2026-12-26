@@ -163,7 +163,6 @@ Version à jour, alignée sur le code : [`docs/UML.md`](docs/UML.md) (sources Me
 | 5 | 🧹 Activité (import et nettoyage CSV/JSON) | [`5-activite-import-csv.svg`](docs/uml/5-activite-import-csv.svg) |
 | 6 | ☁️ Déploiement | [`6-deploiement.svg`](docs/uml/6-deploiement.svg) |
 
-Premier jet de conception (Sprint 1) : [`docs/uml/01-cas-utilisation.md`](docs/uml/01-cas-utilisation.md) à [`06-deploiement.md`](docs/uml/06-deploiement.md).
 
 ---
 
@@ -362,7 +361,7 @@ QuizArena/
 ├── 📂 backend/           # API FastAPI (routes, services, domaine, repositories, modèles)
 ├── 📂 frontend/          # Application React (Vite)
 ├── 📂 docs/
-│   ├── 📂 uml/           # Diagrammes UML (images + premier jet)
+│   ├── 📂 uml/           # Diagrammes UML (images)
 │   ├── 📄 UML.md         # Sources Mermaid des diagrammes à jour
 │   ├── 📄 ADR.md · SECURITY.md · DEPLOYMENT.md · SPRINT_1.md · SPRINT_2.md
 │   └── 📄 BACKLOG.md
