@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import admin, attempts, auth, chat, imports, quizzes
+from app.api.routes import admin, attempts, auth, chat, imports, messages, quizzes
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.security_headers import install_security_headers
@@ -20,6 +20,7 @@ Plateforme d'évaluations chronométrées avec correction automatique sécurisé
   importent des questions (CSV/JSON « sales » ou Open Trivia DB) et suivent les statistiques.
 * **Étudiants** : passent les quiz avec chronomètre, consultent leur correction et le classement,
   puis discutent de leurs résultats avec un assistant IA (Claude).
+* **Messagerie** privée entre les étudiants et les enseignants dont ils passent les quiz.
 
 Authentification : bouton **Authorize** (email + mot de passe) ou `POST /api/auth/login`.
 """
@@ -58,7 +59,7 @@ def create_app() -> FastAPI:
         return {"name": settings.app_name, "docs": "/docs", "health": "/health"}
 
     routers = (auth.router, quizzes.router, attempts.router, chat.router, imports.router)
-    for router in (*routers, admin.router):
+    for router in (*routers, messages.router, admin.router):
         app.include_router(router, prefix="/api")
 
     return app

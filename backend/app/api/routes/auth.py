@@ -5,6 +5,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 
 from app.api.deps import Account, ClientIp, CurrentUser, DbSession, SessionStart
 from app.schemas.auth import (
+    GoogleSignIn,
     LoginRequest,
     PasswordChange,
     ProfileUpdate,
@@ -28,6 +29,14 @@ def register(data: RegisterRequest, db: DbSession, ip: ClientIp) -> TokenRespons
 def login(data: LoginRequest, db: DbSession, ip: ClientIp) -> TokenResponse:
     """429 `too_many_attempts` after repeated failures (Retry-After header)."""
     user = auth_service.authenticate(db, data.email, data.password, ip)
+    return auth_service.issue_token(user)
+
+
+@router.post("/google", response_model=TokenResponse)
+def google(data: GoogleSignIn, db: DbSession, ip: ClientIp) -> TokenResponse:
+    """Sign in with Google; the first time, creates a STUDENT account. 409 `google_link_required`
+    when a password account already uses this email: send its password once to connect them."""
+    user = auth_service.sign_in_with_google(db, data, ip)
     return auth_service.issue_token(user)
 
 

@@ -28,14 +28,14 @@ export class ErrorBoundary extends Component {
         <div className="mt-6 flex justify-center gap-3">
           <button
             type="button"
-            className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
+            className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
             onClick={() => window.location.reload()}
           >
             {t('errorBoundary.reload')}
           </button>
           <a
             href="/"
-            className="rounded-lg px-4 py-2 text-sm font-semibold text-ink-700 ring-1 ring-ink-300 hover:bg-ink-50"
+            className="rounded-lg border border-ink-200 px-4 py-2 text-sm font-medium text-ink-900 hover:bg-ink-100"
           >
             {t('errorBoundary.home')}
           </a>

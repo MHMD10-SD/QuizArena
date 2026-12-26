@@ -1,28 +1,70 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { quizApi } from '../../api/endpoints';
+import { Icon } from '../../components/Icon';
+import { RichText } from '../../components/RichText';
 import {
   Badge,
   Button,
+  Card,
   EmptyState,
   ErrorAlert,
   LoadingBlock,
   PageHeader,
+  ProgressBar,
+  SectionTitle,
   StatCard,
+  TableCard,
+  TableHead,
+  cellClass,
 } from '../../components/ui';
-import { RichText } from '../../components/RichText';
 import { useApiData } from '../../hooks/useApiData';
 import { useI18n } from '../../hooks/useI18n';
 import { downloadCsv } from '../../utils/csv';
 import { formatDate, formatNumber, formatPercent } from '../../utils/format';
+import { ratioOf } from '../../utils/results';
 import { resultsCsv, resultsFilename } from '../../utils/resultsExport';
-import { DIFFICULTY_COLORS, STATUS_COLORS } from '../../utils/styles';
+import {
+  DIFFICULTY_COLORS,
+  STATUS_COLORS,
+  buttonClass,
+  linkClass,
+  rateTone,
+} from '../../utils/styles';
 
-function rateColor(rate) {
-  if (rate === null) return 'bg-ink-300';
-  if (rate >= 0.7) return 'bg-emerald-500';
-  if (rate >= 0.4) return 'bg-amber-500';
-  return 'bg-red-500';
+function QuestionRow({ question }) {
+  const { t } = useI18n();
+  return (
+    <Card as="li" className="p-4 sm:px-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <RichText
+          text={question.text}
+          className="flex-[1_1_280px] text-sm font-medium text-ink-900"
+        />
+        <Badge color={DIFFICULTY_COLORS[question.difficulty]}>
+          {t(`difficulty.${question.difficulty}`)}
+        </Badge>
+      </div>
+      <div className="mt-3 flex items-center gap-3">
+        <ProgressBar
+          share={question.success_rate ?? 0}
+          color={rateTone(question.success_rate)}
+          className="h-2.5 flex-1"
+        />
+        <span className="w-12 text-right text-sm font-medium text-ink-900">
+          {formatPercent(question.success_rate)}
+        </span>
+      </div>
+      <p className="mt-1.5 text-xs text-ink-500">
+        {t('stats.questionLine', {
+          drawn: question.times_drawn,
+          correct: question.correct_count,
+          wrong: question.wrong_count,
+          unanswered: question.unanswered_count,
+        })}
+      </p>
+    </Card>
+  );
 }
 
 export function QuizStatsPage() {
@@ -58,36 +100,31 @@ export function QuizStatsPage() {
 
   const s = stats.scores;
   const max = stats.max_score;
-  const withMax = (value) =>
-    value === null ? '—' : `${formatNumber(value)}${max !== null ? ` / ${formatNumber(max)}` : ''}`;
+  const outOf = max === null ? undefined : t('stats.outOf', { max: formatNumber(max) });
 
   return (
     <>
-      <Link
-        to={`/teacher/quizzes/${quizId}`}
-        className="text-sm font-medium text-brand-600 hover:underline"
-      >
-        {t('stats.back')}
-      </Link>
-      <div className="mt-3">
-        <PageHeader
-          title={t('stats.title', { title: stats.quiz_title })}
-          subtitle={t('stats.subtitle', {
-            total: stats.total_attempts,
-            submitted: stats.submitted_count,
-            expired: stats.expired_count,
-            inProgress: stats.in_progress_count,
-          })}
-          actions={
-            <Link
-              to={`/quizzes/${quizId}/leaderboard`}
-              className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
-            >
+      <PageHeader
+        title={stats.quiz_title}
+        subtitle={t('stats.subtitle', {
+          total: stats.total_attempts,
+          submitted: stats.submitted_count,
+          expired: stats.expired_count,
+          inProgress: stats.in_progress_count,
+        })}
+        actions={
+          <>
+            <Link to={`/teacher/quizzes/${quizId}`} className={buttonClass('secondary')}>
+              <Icon name="edit" />
+              {t('teacherDashboard.manage')}
+            </Link>
+            <Link to={`/quizzes/${quizId}/leaderboard`} className={buttonClass('secondary')}>
+              <Icon name="leaderboard" />
               {t('common.leaderboard')}
             </Link>
-          }
-        />
-      </div>
+          </>
+        }
+      />
 
       {exportError && (
         <div className="mb-4">
@@ -99,108 +136,101 @@ export function QuizStatsPage() {
         <EmptyState title={t('stats.emptyTitle')}>{t('stats.emptyBody')}</EmptyState>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <StatCard label={t('stats.mean')} value={withMax(s.mean)} />
-            <StatCard label={t('stats.median')} value={withMax(s.median)} />
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
             <StatCard
+              icon="analytics"
+              label={t('stats.mean')}
+              value={formatNumber(s.mean)}
+              hint={outOf}
+            />
+            <StatCard
+              icon="percent"
+              label={t('stats.median')}
+              value={formatNumber(s.median)}
+              hint={outOf}
+            />
+            <StatCard
+              icon="speed"
               label={t('stats.minMax')}
               value={`${formatNumber(s.minimum)} / ${formatNumber(s.maximum)}`}
             />
-            <StatCard label={t('stats.stdDev')} value={formatNumber(s.std_dev)} />
+            <StatCard icon="monitoring" label={t('stats.stdDev')} value={formatNumber(s.std_dev)} />
             <StatCard
+              icon="verified"
               label={t('stats.passRate')}
               value={formatPercent(s.pass_rate)}
               hint={t('stats.passRateHint')}
             />
-            <StatCard label={t('stats.graded')} value={s.count} />
+            <StatCard icon="grading" label={t('stats.graded')} value={s.count} />
           </div>
 
-          <h2 className="mt-8 mb-3 text-lg font-bold text-ink-900">
-            {t('stats.perQuestion')}{' '}
-            <span className="text-sm font-normal text-ink-500">{t('stats.hardestFirst')}</span>
-          </h2>
-          <div className="space-y-2">
-            {stats.questions.map((q) => (
-              <div key={q.question_id} className="rounded-lg border border-ink-200 bg-white p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <RichText text={q.text} className="flex-1 text-sm font-medium text-ink-900" />
-                  <Badge color={DIFFICULTY_COLORS[q.difficulty]}>
-                    {t(`difficulty.${q.difficulty}`)}
-                  </Badge>
-                </div>
-                <div className="mt-2 flex items-center gap-3">
-                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-ink-100">
-                    <div
-                      className={`h-full rounded-full ${rateColor(q.success_rate)}`}
-                      style={{ width: `${(q.success_rate ?? 0) * 100}%` }}
-                    />
-                  </div>
-                  <span className="w-14 text-right text-sm font-semibold">
-                    {formatPercent(q.success_rate)}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-ink-500">
-                  {t('stats.questionLine', {
-                    drawn: q.times_drawn,
-                    correct: q.correct_count,
-                    wrong: q.wrong_count,
-                    unanswered: q.unanswered_count,
-                  })}
-                </p>
-              </div>
-            ))}
-          </div>
+          <section className="mt-8">
+            <SectionTitle title={t('stats.perQuestion')} subtitle={t('stats.hardestFirst')} />
+            <ol className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+              {stats.questions.map((question) => (
+                <QuestionRow key={question.question_id} question={question} />
+              ))}
+            </ol>
+          </section>
         </>
       )}
 
       {stats.attempts.length > 0 && (
-        <>
-          <div className="mt-8 mb-3 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-bold text-ink-900">{t('stats.allAttempts')}</h2>
-            <Button variant="secondary" size="sm" onClick={exportCsv} loading={exporting}>
-              {t('stats.export')}
-            </Button>
-          </div>
-          <div className="overflow-x-auto rounded-[20px] border border-ink-200 bg-white">
-            <table className="min-w-full divide-y divide-ink-200 text-sm">
-              <thead className="bg-ink-50 text-left text-xs font-semibold text-ink-500">
-                <tr>
-                  <th className="px-4 py-3">{t('stats.colStudent')}</th>
-                  <th className="px-4 py-3">{t('stats.colStarted')}</th>
-                  <th className="px-4 py-3">{t('stats.colStatus')}</th>
-                  <th className="px-4 py-3 text-right">{t('stats.colScore')}</th>
-                  <th className="px-4 py-3" />
+        <div className="mt-8">
+          <TableCard
+            title={t('stats.allAttempts')}
+            action={
+              <Button variant="secondary" onClick={exportCsv} loading={exporting}>
+                {!exporting && <Icon name="download" />}
+                {t('stats.export')}
+              </Button>
+            }
+          >
+            <TableHead
+              columns={[
+                t('stats.colStudent'),
+                { label: t('stats.colStarted'), className: 'max-md:hidden' },
+                { label: t('stats.colStatus'), className: 'max-sm:hidden' },
+                { label: t('stats.colScore'), className: 'text-right' },
+                { label: t('stats.viewCopy'), className: 'text-right' },
+              ]}
+            />
+            <tbody className="divide-y divide-ink-200">
+              {stats.attempts.map((attempt) => (
+                <tr key={attempt.attempt_id}>
+                  <td className={`${cellClass} font-medium text-ink-900`}>
+                    {attempt.student_name}
+                  </td>
+                  <td className={`${cellClass} whitespace-nowrap text-ink-500 max-md:hidden`}>
+                    {formatDate(attempt.started_at)}
+                  </td>
+                  <td className={`${cellClass} max-sm:hidden`}>
+                    <Badge color={STATUS_COLORS[attempt.status]}>
+                      {t(`status.${attempt.status}`)}
+                    </Badge>
+                  </td>
+                  <td className={`${cellClass} text-right`}>
+                    {attempt.score === null ? (
+                      '—'
+                    ) : (
+                      <Badge color={rateTone(ratioOf(attempt))}>
+                        {formatPercent(ratioOf(attempt))} ({formatNumber(attempt.score)}/
+                        {formatNumber(attempt.max_score)})
+                      </Badge>
+                    )}
+                  </td>
+                  <td className={`${cellClass} text-right`}>
+                    {attempt.status !== 'in_progress' && (
+                      <Link to={`/attempts/${attempt.attempt_id}/result`} className={linkClass}>
+                        {t('stats.openCopy')}
+                      </Link>
+                    )}
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-ink-100">
-                {stats.attempts.map((a) => (
-                  <tr key={a.attempt_id} className="hover:bg-ink-50">
-                    <td className="px-4 py-3 font-medium text-ink-900">{a.student_name}</td>
-                    <td className="px-4 py-3 text-ink-600">{formatDate(a.started_at)}</td>
-                    <td className="px-4 py-3">
-                      <Badge color={STATUS_COLORS[a.status]}>{t(`status.${a.status}`)}</Badge>
-                    </td>
-                    <td className="px-4 py-3 text-right font-semibold">
-                      {a.score === null
-                        ? '—'
-                        : `${formatNumber(a.score)} / ${formatNumber(a.max_score)}`}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {a.status !== 'in_progress' && (
-                        <Link
-                          to={`/attempts/${a.attempt_id}/result`}
-                          className="font-semibold text-brand-600 hover:underline"
-                        >
-                          {t('stats.viewCopy')}
-                        </Link>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+              ))}
+            </tbody>
+          </TableCard>
+        </div>
       )}
     </>
   );

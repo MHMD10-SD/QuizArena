@@ -25,6 +25,7 @@ class QuizCreate(BaseModel):
     medium_count: int = Field(default=0, ge=0, le=200)
     hard_count: int = Field(default=0, ge=0, le=200)
     max_attempts: int = Field(default=1, ge=1, le=10)
+    help_enabled: bool = False
 
 
 class QuizUpdate(BaseModel):
@@ -41,6 +42,7 @@ class QuizUpdate(BaseModel):
     medium_count: int | None = Field(default=None, ge=0, le=200)
     hard_count: int | None = Field(default=None, ge=0, le=200)
     max_attempts: int | None = Field(default=None, ge=1, le=10)
+    help_enabled: bool | None = None
     is_published: bool | None = None
 
     @model_validator(mode="after")
@@ -76,6 +78,8 @@ class QuizOut(BaseModel):
     medium_count: int
     hard_count: int
     max_attempts: int
+    help_enabled: bool
+    ai_available: bool  # false when the server has no LLM configured
     is_published: bool
     owner_id: int
     owner_name: str

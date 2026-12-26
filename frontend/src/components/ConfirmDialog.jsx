@@ -35,12 +35,12 @@ export function ConfirmDialog({
         event.preventDefault(); // the parent decides, through `open`
         onCancel();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl bg-white p-6 text-ink-900 shadow-2xl backdrop:bg-ink-900/60"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-ink-200 bg-surface p-6 text-ink-900 shadow-xl backdrop:bg-black/50"
     >
-      <h2 id={titleId} className="text-xl font-bold">
+      <h2 id={titleId} className="text-xl font-semibold">
         {title}
       </h2>
-      <div className="mt-2 text-[15px] leading-relaxed text-ink-600">{children}</div>
+      <div className="mt-2 text-sm leading-relaxed text-ink-600">{children}</div>
       <div className="mt-6 flex flex-wrap justify-end gap-2.5">
         <Button variant="secondary" onClick={onConfirm}>
           {confirmLabel}

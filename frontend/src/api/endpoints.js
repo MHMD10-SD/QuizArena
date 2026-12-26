@@ -7,6 +7,9 @@ export const healthApi = {
 export const authApi = {
   login: (email, password) =>
     apiRequest('/api/auth/login', { method: 'POST', body: { email, password } }),
+  // `credential`: token signed by Google. `password`: only to connect an existing account.
+  google: (credential, nonce, password) =>
+    apiRequest('/api/auth/google', { method: 'POST', body: { credential, nonce, password } }),
   register: (data) => apiRequest('/api/auth/register', { method: 'POST', body: data }),
   me: () => apiRequest('/api/auth/me'),
   // New token for a session in use (the previous one stays valid until it expires).
@@ -27,8 +30,28 @@ export const authApi = {
     }),
 };
 
+export const messageApi = {
+  list: () => apiRequest('/api/messages', { background: true }),
+  unread: () => apiRequest('/api/messages/unread', { background: true }),
+  thread: (userId, after = 0) =>
+    apiRequest(`/api/messages/${userId}?after=${after}`, { background: after > 0 }),
+  send: (userId, content, quizId) =>
+    apiRequest(`/api/messages/${userId}`, {
+      method: 'POST',
+      body: { content, quiz_id: quizId ?? null },
+    }),
+  markRead: (userId, lastId) =>
+    apiRequest(`/api/messages/${userId}/read`, {
+      method: 'PUT',
+      body: { last_id: lastId },
+      background: true,
+    }),
+};
+
 export const quizApi = {
   list: () => apiRequest('/api/quizzes'),
+  // Teacher: students, averages and latest results over all their quizzes.
+  overview: () => apiRequest('/api/quizzes/overview'),
   get: (quizId) => apiRequest(`/api/quizzes/${quizId}`),
   create: (data) => apiRequest('/api/quizzes', { method: 'POST', body: data }),
   update: (quizId, data) => apiRequest(`/api/quizzes/${quizId}`, { method: 'PATCH', body: data }),
@@ -85,6 +108,14 @@ export const chatApi = {
       method: 'POST',
       body: { message, language },
       timeoutMs: 120000, // the model may take a while on long answers
+    }),
+  // During the quiz: explanations on the wording only.
+  help: (attemptId) => apiRequest(`/api/attempts/${attemptId}/help`),
+  askHelp: (attemptId, questionId, message, language) =>
+    apiRequest(`/api/attempts/${attemptId}/help`, {
+      method: 'POST',
+      body: { message, language, question_id: questionId },
+      timeoutMs: 30000, // the server gives up after 20 s: the clock is running
     }),
 };
 

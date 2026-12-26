@@ -11,6 +11,8 @@ Chaque point renvoie au code concerné.
 | Politique de mot de passe | 8 caractères minimum, une lettre et un chiffre, refus des mots de passe courants (liste internationale + français/locaux, dont le mot de passe de démonstration) et de ceux qui contiennent le nom ou l'email | `app/domain/passwords.py`, `app/schemas/auth.py` |
 | Anti force brute (compte) | 5 échecs en 15 min pour un même email → **429** avec `Retry-After`, **même avec le bon mot de passe** (pas d'oracle pendant le blocage) ; un succès remet le compteur à zéro | `app/domain/throttle.py`, `auth_service._check_login_limits` |
 | Anti force brute (réseau) | 20 échecs en 15 min depuis une même adresse IP, quel que soit l'email | idem |
+| Connexion avec Google | Le jeton d'identité est vérifié par le serveur : signature RS256 de Google, destinataire (`aud` = notre identifiant client), émetteur, expiration, email vérifié (`email_verified`). `state` empêche d'injecter la réponse de quelqu'un d'autre ; Google ne reçoit que l'empreinte SHA-256 du `nonce`, dont l'original reste dans le navigateur : un jeton volé est inutilisable. Les jetons refusés comptent dans la limite par adresse IP | `app/services/google_client.py`, `frontend/src/utils/google.js` |
+| Compte existant et Google | L'email ne suffit **jamais** à relier un compte : comme l'inscription ne vérifie pas les emails, quelqu'un a pu s'inscrire avec l'adresse d'un autre. Le mot de passe du compte est demandé une fois (même blocage 429 qu'une connexion), et l'action est journalisée (`google_linked`). Ensuite, le compte est reconnu par l'identifiant Google (`google_sub`), pas par l'email | `auth_service.sign_in_with_google` |
 | Limite d'inscriptions | 10 comptes par heure et par adresse IP | `auth_service.register` |
 | Jetons JWT | HS256, signés avec `JWT_SECRET_KEY` (≥ 32 caractères, jamais dans le code), expiration 60 min ; champs `sub`, `exp` et `ver` obligatoires | `app/core/security.py` |
 | Mot de passe oublié | `POST /api/admin/users/{id}/password-reset` (administrateur) : mot de passe temporaire aléatoire (générateur cryptographique, ≈ 59 bits), renvoyé une seule fois et stocké haché ; ferme les sessions, lève le blocage de connexion, journalisé (`password_reset`). Tant qu'il n'est pas remplacé, l'API refuse tout sauf le profil (`403 password_change_required`). Impossible pour soi-même ou pour un autre administrateur | `admin_service.reset_password`, `app/api/deps.py` |
@@ -37,13 +39,26 @@ fournit la vraie adresse du client.
   peut encore refaire le quiz** (`app/domain/correction.py`) : sinon une première tentative vide donnerait le
   corrigé pour la suivante. L'assistant IA, qui connaît la correction, suit la même règle
   (`409 correction_locked`). Le temps est contrôlé par le serveur.
+- **Aide IA pendant un quiz** (`app/domain/exam_help.py`), fermée par défaut et autorisée quiz par quiz par
+  l'enseignant. Trois barrières, car un modèle de langage peut être poussé à désobéir :
+  1. il ne reçoit que l'énoncé de la question affichée, **jamais les choix proposés** ni la bonne réponse ;
+  2. ses consignes lui interdisent toute étape vers la réponse ;
+  3. le serveur relit chaque message : s'il cite un des choix, **bon ou mauvais**, ou désigne une lettre, il est
+     remplacé par un refus. Bloquer seulement le bon choix aurait permis de le deviner.
+
+  L'enseignant peut lire ces échanges sur la page de la copie. Dix questions au plus par tentative.
+- **Messagerie** (`app/services/message_service.py`) : un étudiant n'écrit qu'aux enseignants dont il peut passer ou
+  a passé un quiz, un enseignant qu'aux étudiants qui ont passé un des siens. Tout autre destinataire donne la même
+  réponse (404), que le compte existe ou non. Seuls les deux participants lisent les messages, pas l'administrateur ;
+  les adresses email ne sont pas montrées. 20 messages par minute et 2000 caractères au plus.
 - Le code affiché dans les questions est rendu comme du texte par React : aucun HTML n'est interprété.
 
 ## 3. Journal d'audit
 
 Les actions sensibles sont enregistrées dans `audit_events` **dans la même transaction** que l'action
 (pas d'action sans trace) : changements de rôle (`role_changed`, ancien et nouveau rôle) et
-suppressions de quiz (`quiz_deleted`, titre et nombre de tentatives supprimées), avec l'auteur, la
+suppressions de quiz (`quiz_deleted`, titre et nombre de tentatives supprimées), mots de passe changés ou
+réinitialisés, comptes reliés à Google (`google_linked`), avec l'auteur, la
 cible, l'adresse IP et l'heure. Les administrateurs les consultent sur la page « Utilisateurs »
 (`GET /api/admin/audit`).
 
@@ -68,6 +83,8 @@ cache), `Strict-Transport-Security` en production.
 (`script-src 'self'`, `style-src 'self'`, polices auto-hébergées, `connect-src` limité à l'API sur
 Render, `frame-ancestors 'none'`), plus les mêmes en-têtes. La même politique est appliquée par
 `npm run preview` pour la tester en local : l'application construite fonctionne sans aucune violation.
+La connexion avec Google passe par une redirection vers le site de Google, et non par son script : la CSP
+n'a pas eu à être assouplie (le bouton officiel exige `'unsafe-inline'` pour les styles).
 
 CORS : seules l'URL du frontend en production et les adresses locales sont autorisées.
 
@@ -80,7 +97,9 @@ CORS : seules l'URL du frontend en production et les adresses locales sont autor
 ## 7. Tests
 
 `tests/integration/test_security.py`, `tests/integration/test_admin.py`, `tests/unit/test_security_rules.py`,
-`tests/unit/test_role_rules.py` : blocage après 5 échecs (y compris avec le bon mot de passe) puis
+`tests/unit/test_role_rules.py`, `tests/integration/test_google_sign_in.py` (jetons falsifiés, volés, expirés ou
+destinés à une autre application), `tests/unit/test_exam_help.py` et `tests/integration/test_help_during_quiz.py`
+(aucune réponse divulguée), `tests/integration/test_messages.py` (confidentialité) : blocage après 5 échecs (y compris avec le bon mot de passe) puis
 déblocage, remise à zéro après succès, limite par IP, limite d'inscriptions, jeton révoqué après
 déconnexion, jeton falsifié ou sans version refusé, en-têtes présents, journal d'audit, politique de
 mot de passe, garde-fou de production, règles de changement de rôle.
@@ -89,8 +108,12 @@ mot de passe, garde-fou de production, règles de changement de rôle.
 
 - Le jeton est conservé dans `localStorage` : la CSP stricte réduit fortement le risque XSS, mais un
   cookie `HttpOnly` + `SameSite=Strict` avec jeton de rafraîchissement serait plus robuste.
+- L'aide IA pendant un quiz peut encore donner un indice **sans citer un choix** (paraphrase, calcul intermédiaire) :
+  aucun filtre ne l'exclut totalement. D'où l'accord de l'enseignant, la limite de questions et la relecture possible.
+- Les messages sont stockés en clair dans la base : une personne qui y a accès peut les lire.
 - Le blocage par email permet à un tiers de bloquer un compte 15 minutes (compromis classique) ; un
   CAPTCHA après quelques échecs l'éviterait.
 - Le blocage par IP peut gêner un réseau partagé (salle de cours derrière une seule IP) : seuil de 20
   échecs, réglable par `LOGIN_MAX_FAILURES_PER_IP`.
-- Pas d'authentification à deux facteurs ni de vérification de l'email à l'inscription.
+- Pas d'authentification à deux facteurs ni de vérification de l'email à l'inscription par mot de passe (la
+  connexion avec Google exige, elle, un email vérifié).

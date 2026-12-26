@@ -16,7 +16,7 @@
 | CRUD des quiz et des questions QCM | Atteint |
 | Passage d'un quiz chronométré avec correction côté serveur | Atteint (tickets 13 et 17 du [backlog](BACKLOG.md), qui les plaçait au sprint 2) |
 
-Au 21/12, le code se trouve dans la [PR #22][pr22], encore ouverte : `main` ne contient que la conception et le README.
+Le code a été fusionné dans `main` avec la [PR #22][pr22], le 22/12/2026.
 
 ## Tâches accomplies par membre
 
@@ -38,7 +38,7 @@ ci-dessus est celle déclarée par l'équipe.
   et la convention est expliquée sous chaque diagramme.
 - **Une PR trop grosse pour être relue facilement.** Le premier commit de la PR #22 touche 178 fichiers. Aucune
   relecture n'est enregistrée sur GitHub pour les PR #18, #21 et #22, alors que notre README l'exige avant une fusion.
-- **À COMPLÉTER** : ce qui a bloqué chaque membre (organisation, temps, outils, prise en main).
+- **À COMPLÉTER** : un obstacle vécu par SAIDI et un par BOULAININE, une phrase chacun.
 
 ## Changement de cap et leçons apprises
 
@@ -46,13 +46,13 @@ ci-dessus est celle déclarée par l'équipe.
 
 | Prévu | Retenu | Raison |
 |---|---|---|
-| Une seule tentative par étudiant et par quiz | Une par défaut, jusqu'à 10 au choix de l'enseignant ; une seule en cours à la fois | **À COMPLÉTER** |
+| Une seule tentative par étudiant et par quiz | Une par défaut, jusqu'à 10 au choix de l'enseignant ; une seule en cours à la fois | Le réglage par défaut garde la règle prévue. L'enseignant peut autoriser d'autres essais, par exemple pour un quiz d'entraînement |
 | Cinq états : en cours, soumise, corrigée, rejetée, expirée | Trois états : `in_progress`, `submitted`, `expired` | La correction a lieu dans la même requête que la soumission, et une soumission en retard devient une tentative expirée |
 | Une soumission en retard est rejetée | Elle est toujours refusée (409), mais les réponses enregistrées avant l'échéance sont notées | L'étudiant ne gagne rien à soumettre en retard et ne perd pas ce qu'il a fait à temps |
 | Deux rôles, sans préciser comment on devient enseignant | Toute inscription crée un étudiant ; un administrateur accorde le rôle d'enseignant | Personne ne peut s'attribuer lui-même le rôle d'enseignant |
-| FastAPI et Django cités ; Context API ou Zustand | FastAPI seul ; Context API seule | **À COMPLÉTER** |
+| FastAPI et Django cités ; Context API ou Zustand | FastAPI seul ; Context API seule | FastAPI valide les données avec Pydantic et génère la documentation `/docs` à partir du code. Context API suffit : seules la session et la langue sont partagées entre les pages, donc pas de bibliothèque en plus |
 
-**Leçons apprises** (**À COMPLÉTER** : propositions tirées de l'historique, à valider ou à corriger par l'équipe)
+**Leçons apprises**
 
 - Une règle de concurrence se garantit en base de données, pas seulement dans le code.
 - Les diagrammes du premier jet ont évolué avec le code : il faut les mettre à jour en même temps que lui.

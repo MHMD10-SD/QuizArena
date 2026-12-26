@@ -1,44 +1,121 @@
 import { useState } from 'react';
-import { Alert, Badge, Button, Card, ErrorAlert, Field, PageHeader } from '../components/ui';
+import { Link } from 'react-router';
+import { attemptApi, quizApi } from '../api/endpoints';
+import { Icon } from '../components/Icon';
+import { AttemptsTable } from '../components/student/AttemptsTable';
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  ErrorAlert,
+  Field,
+  PageHeader,
+  Segmented,
+  StatCard,
+} from '../components/ui';
+import { useApiData } from '../hooks/useApiData';
 import { useAuth } from '../hooks/useAuth';
 import { useI18n } from '../hooks/useI18n';
-import { formatDate } from '../utils/format';
-import { inputClass } from '../utils/styles';
+import { formatDate, formatNumber, formatPercent } from '../utils/format';
+import { studentFigures } from '../utils/results';
+import { inputClass, linkClass } from '../utils/styles';
 
-const ROLE_COLORS = { admin: 'amber', teacher: 'green', student: 'brand' };
+const ROLE_COLORS = { admin: 'amber', teacher: 'blue', student: 'green' };
 
-function initials(name) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join('');
+function IdentityCard({ user, onEdit }) {
+  const { t } = useI18n();
+  const signIn = user.google_linked
+    ? t(user.has_password ? 'profile.googleAndPassword' : 'profile.googleOnly')
+    : null;
+  return (
+    <Card className="flex flex-wrap items-center gap-5 rounded-2xl p-5 sm:p-6">
+      <Avatar name={user.full_name} className="h-20 w-20 text-2xl ring-2 ring-brand-600" />
+      <div className="min-w-0 flex-[1_1_260px]">
+        <h2 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl leading-8 font-semibold text-ink-900">
+          <span className="min-w-0 break-words">{user.full_name}</span>
+          <Badge color={ROLE_COLORS[user.role]}>{t(`roles.${user.role}`)}</Badge>
+        </h2>
+        <p className="mt-1 text-sm break-all text-ink-500">{user.email}</p>
+        <p className="mt-0.5 text-xs font-medium text-ink-500">
+          {t('profile.memberSince')} {formatDate(user.created_at)}
+          {signIn && ` · ${t('profile.signInMethod')} : ${signIn}`}
+        </p>
+      </div>
+      <Button onClick={onEdit}>
+        <Icon name="edit" className="h-[18px] w-[18px]" />
+        {t('profile.edit')}
+      </Button>
+    </Card>
+  );
 }
 
-function AccountCard({ user }) {
+function StudentOverview() {
   const { t } = useI18n();
+  const { data: attempts, error, reload } = useApiData(() => attemptApi.mine());
+  if (error) return <ErrorAlert error={error} onRetry={reload} />;
+  const figures = studentFigures(attempts ?? []);
   return (
-    <Card className="flex flex-col items-center text-center">
-      <span
-        aria-hidden="true"
-        className="flex h-20 w-20 items-center justify-center rounded-full bg-gold-400 font-display text-2xl font-bold text-ink-900"
-      >
-        {initials(user.full_name)}
-      </span>
-      <p className="mt-4 font-display text-xl font-bold text-ink-900">{user.full_name}</p>
-      <p className="mt-0.5 text-sm break-all text-ink-500">{user.email}</p>
-      <div className="mt-3">
-        <Badge color={ROLE_COLORS[user.role]}>{t(`roles.${user.role}`)}</Badge>
+    <>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard
+          label={t('studentDashboard.statAverage')}
+          value={formatPercent(figures.average)}
+        />
+        <StatCard label={t('profile.best')} value={formatPercent(figures.best)} />
+        <StatCard
+          label={t('studentDashboard.statPoints')}
+          value={formatNumber(figures.points)}
+          hint={t('studentDashboard.statPointsHint')}
+        />
+        <StatCard
+          label={t('studentDashboard.statDone')}
+          value={figures.quizzes}
+          hint={t('studentDashboard.statDoneHint', { count: figures.finished.length })}
+        />
       </div>
-      <dl className="mt-6 w-full border-t border-ink-100 pt-4 text-left text-sm">
-        <div className="flex justify-between gap-3">
-          <dt className="text-ink-500">{t('profile.memberSince')}</dt>
-          <dd className="font-medium text-ink-800">{formatDate(user.created_at)}</dd>
-        </div>
-      </dl>
-      <p className="mt-4 text-xs text-ink-500">{t('profile.emailLocked')}</p>
-    </Card>
+      {attempts?.length > 0 && (
+        <AttemptsTable
+          title={t('studentDashboard.recentTitle')}
+          attempts={attempts.slice(0, 5)}
+          action={
+            <Link to="/student/attempts" className={`text-sm ${linkClass}`}>
+              {t('studentDashboard.seeAll')}
+            </Link>
+          }
+        />
+      )}
+    </>
+  );
+}
+
+function TeacherOverview() {
+  const { t } = useI18n();
+  const { data, error, reload } = useApiData(() =>
+    Promise.all([quizApi.list(), quizApi.overview()]),
+  );
+  if (error) return <ErrorAlert error={error} onRetry={reload} />;
+  const [quizzes, overview] = data ?? [[], null];
+  return (
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <StatCard
+        label={t('teacherDashboard.statStudents')}
+        value={formatNumber(overview?.student_count)}
+      />
+      <StatCard
+        label={t('teacherDashboard.statPublished')}
+        value={formatNumber(quizzes.filter((quiz) => quiz.is_published).length)}
+      />
+      <StatCard
+        label={t('teacherDashboard.statGraded')}
+        value={formatNumber(overview?.finished_count)}
+      />
+      <StatCard
+        label={t('teacherDashboard.statAverage')}
+        value={formatPercent(overview?.average)}
+      />
+    </div>
   );
 }
 
@@ -77,7 +154,7 @@ function NameForm({ user }) {
 
   return (
     <Card>
-      <h2 className="text-lg font-bold text-ink-900">{t('profile.nameTitle')}</h2>
+      <h2 className="leading-6 font-semibold text-ink-900">{t('profile.nameTitle')}</h2>
       <p className="mt-1 text-sm text-ink-500">{t('profile.nameSubtitle')}</p>
       <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
         <ErrorAlert error={submitError} title={t('profile.saveFailed')} />
@@ -153,7 +230,7 @@ function PasswordForm() {
 
   return (
     <Card>
-      <h2 className="text-lg font-bold text-ink-900">{t('profile.passwordTitle')}</h2>
+      <h2 className="leading-6 font-semibold text-ink-900">{t('profile.passwordTitle')}</h2>
       <p className="mt-1 text-sm text-ink-500">{t('profile.passwordSubtitle')}</p>
       <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
         <ErrorAlert error={submitError} title={t('profile.passwordFailed')} />
@@ -211,34 +288,59 @@ function PasswordForm() {
   );
 }
 
+/** Account created with Google: there is no password to change. */
+function NoPasswordCard() {
+  const { t } = useI18n();
+  return (
+    <Card>
+      <h2 className="leading-6 font-semibold text-ink-900">{t('profile.passwordTitle')}</h2>
+      <p className="mt-1 text-sm text-ink-500">{t('profile.noPassword')}</p>
+    </Card>
+  );
+}
+
 /** Every role: see the account, change the display name, change the password. */
 export function ProfilePage() {
   const { user } = useAuth();
   const { t } = useI18n();
+  const [tab, setTab] = useState('profile');
+  // Temporary password: it must be replaced before anything else.
+  const settings = tab === 'settings' || user.must_change_password;
 
   return (
     <>
-      <PageHeader
-        eyebrow={t('profile.eyebrow')}
-        title={t('profile.title')}
-        subtitle={t('profile.subtitle')}
-      />
-      {user.must_change_password && (
+      <PageHeader title={t('profile.title')} subtitle={t('profile.subtitle')} />
+      {user.must_change_password ? (
         <div className="mb-6">
           <Alert variant="warning" title={t('profile.mustChangeTitle')}>
             {t('profile.mustChangeBody')}
           </Alert>
         </div>
+      ) : (
+        <Segmented
+          className="mb-6"
+          label={t('profile.title')}
+          value={tab}
+          onChange={setTab}
+          items={[
+            { id: 'profile', label: t('profile.title') },
+            { id: 'settings', label: t('profile.settings') },
+          ]}
+        />
       )}
-      <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-        <div>
-          <AccountCard user={user} />
-        </div>
-        <div className="space-y-6">
+      {settings ? (
+        <div className="grid items-start gap-6 lg:grid-cols-2">
           {!user.must_change_password && <NameForm user={user} />}
-          <PasswordForm />
+          {user.has_password === false ? <NoPasswordCard /> : <PasswordForm />}
+          <p className="text-xs text-ink-500 lg:col-span-2">{t('profile.emailLocked')}</p>
         </div>
-      </div>
+      ) : (
+        <div className="space-y-6">
+          <IdentityCard user={user} onEdit={() => setTab('settings')} />
+          {user.role === 'student' && <StudentOverview />}
+          {user.role === 'teacher' && <TeacherOverview />}
+        </div>
+      )}
     </>
   );
 }

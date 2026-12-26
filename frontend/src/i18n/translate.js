@@ -21,6 +21,11 @@ function isPlural(value) {
   return value && typeof value === 'object' && ('one' in value || 'other' in value);
 }
 
+/** French puts a space before ! ? : ; » and after «: the line must never break there. */
+function keepPunctuation(text) {
+  return text.replace(/ (?=[!?:;»])/g, '\u00a0').replace(/« /g, '«\u00a0');
+}
+
 /**
  * Build t(key, params) for a language.
  * - "{name}" placeholders are replaced by params.name;
@@ -43,6 +48,7 @@ export function createTranslator(lang) {
       value = singular ? value.one : value.other;
     }
     if (typeof value !== 'string') return key;
+    if (lang === 'fr') value = keepPunctuation(value);
     return value.replace(/\{(\w+)\}/g, (match, name) =>
       params[name] === undefined || params[name] === null ? match : String(params[name]),
     );

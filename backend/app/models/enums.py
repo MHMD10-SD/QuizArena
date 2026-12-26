@@ -31,6 +31,11 @@ class ChatRole(StrEnum):
     ASSISTANT = "assistant"
 
 
+class ChatKind(StrEnum):
+    REVIEW = "review"  # after the quiz, about the results
+    HELP = "help"  # during the quiz, about the wording
+
+
 class ImportSource(StrEnum):
     CSV = "csv"
     JSON = "json"

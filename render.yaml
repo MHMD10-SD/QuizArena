@@ -27,6 +27,8 @@ services:
         value: '10'
       - key: ENVIRONMENT
         value: production
+      - key: GOOGLE_CLIENT_ID
+        sync: false # "Sign in with Google"; leave empty to disable it
       - key: ANTHROPIC_API_KEY
         sync: false # AI tutor; leave empty to disable the chat
       - key: LLM_MODEL

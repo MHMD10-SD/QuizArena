@@ -1,4 +1,5 @@
-"""Sign-up, login (with brute-force protection), tokens, server-side logout and profile."""
+"""Sign-up, login (password or Google, with brute-force protection), tokens, server-side logout
+and profile."""
 
 from datetime import datetime, timedelta
 from functools import cache
@@ -23,13 +24,14 @@ from app.models import User, UserRole
 from app.models.security import LOGIN, REGISTER
 from app.repositories import attempt_repo, security_repo, user_repo
 from app.schemas.auth import (
+    GoogleSignIn,
     PasswordChange,
     ProfileUpdate,
     RegisterRequest,
     TokenResponse,
     UserOut,
 )
-from app.services import audit_service
+from app.services import audit_service, google_client
 
 
 @cache
@@ -51,6 +53,18 @@ def _too_many(seconds: int) -> TooManyRequestsError:
     )
 
 
+def _ip_wait(db: Session, ip: str, now: datetime) -> int | None:
+    """Per network address: stops one attacker from trying many accounts."""
+    settings = get_settings()
+    window_start = now - timedelta(seconds=settings.login_window_seconds)
+    failures = security_repo.attempts_for_ip(db, LOGIN, ip, window_start, failures_only=True)
+    return retry_after(
+        [ensure_utc(t) for t in failures],
+        now,
+        Limit(settings.login_max_failures_per_ip, settings.login_window_seconds),
+    )
+
+
 def _check_login_limits(db: Session, email: str, ip: str, now: datetime) -> None:
     settings = get_settings()
     window_start = now - timedelta(seconds=settings.login_window_seconds)
@@ -66,17 +80,7 @@ def _check_login_limits(db: Session, email: str, ip: str, now: datetime) -> None
             now,
             Limit(settings.login_max_failures_per_email, settings.login_window_seconds),
         ),
-        # Per network address: stops one attacker from trying many accounts.
-        retry_after(
-            [
-                ensure_utc(t)
-                for t in security_repo.attempts_for_ip(
-                    db, LOGIN, ip, window_start, failures_only=True
-                )
-            ],
-            now,
-            Limit(settings.login_max_failures_per_ip, settings.login_window_seconds),
-        ),
+        _ip_wait(db, ip, now),
     ]
     blocked = [wait for wait in waits if wait is not None]
     if blocked:
@@ -109,9 +113,9 @@ def register(db: Session, data: RegisterRequest, ip: str, *, now: datetime | Non
         hashed_password=hash_password(data.password),
         role=UserRole.STUDENT,  # teachers are promoted by an administrator
     )
-    user_repo.add(db, user)
-    security_repo.record_attempt(db, REGISTER, ip, True, now, email=data.email)
     try:
+        user_repo.add(db, user)
+        security_repo.record_attempt(db, REGISTER, ip, True, now, email=data.email)
         db.commit()
     except IntegrityError as exc:  # two simultaneous registrations with the same email
         db.rollback()
@@ -126,7 +130,7 @@ def authenticate(
     _check_login_limits(db, email, ip, now)  # before the password check: no oracle while locked
 
     user = user_repo.get_by_email(db, email)
-    if user is None:
+    if user is None or user.hashed_password is None:  # None: this account only uses Google
         verify_password(password, _dummy_hash())
         valid = False
     else:
@@ -137,6 +141,71 @@ def authenticate(
     db.commit()
     if not valid:
         raise UnauthorizedError("Email ou mot de passe incorrect.", "invalid_credentials")
+    return user
+
+
+def sign_in_with_google(
+    db: Session, data: GoogleSignIn, ip: str, *, now: datetime | None = None
+) -> User:
+    """The Google account decides who is signing in, never the email alone: sign-up does not check
+    emails, so someone may have registered this address before its owner."""
+    now = now or utcnow()
+    wait = _ip_wait(db, ip, now)
+    if wait is not None:
+        raise _too_many(wait)
+    try:
+        identity = google_client.verify_credential(data.credential, data.nonce)
+    except UnauthorizedError:
+        security_repo.record_attempt(db, LOGIN, ip, False, now)
+        db.commit()
+        raise
+
+    user = user_repo.get_by_google_sub(db, identity.sub)
+    if user is not None:
+        return user
+    user = user_repo.get_by_email(db, identity.email)
+    if user is not None:
+        return _link_google(db, user, identity.sub, data.password, ip, now)
+
+    # The name is shown in the leaderboards: never fall back to the whole email address.
+    names = (" ".join(identity.name.split()), identity.email.split("@")[0], "QuizArena")
+    user = User(
+        email=identity.email,
+        full_name=next(name for name in names if len(name) >= 2)[:120].strip(),
+        hashed_password=None,
+        google_sub=identity.sub,
+        role=UserRole.STUDENT,  # same rule as register()
+    )
+    try:
+        user_repo.add(db, user)
+        db.commit()
+    except IntegrityError as exc:  # the same person signed in twice at the same moment
+        db.rollback()
+        user = user_repo.get_by_google_sub(db, identity.sub)
+        if user is None:
+            raise ConflictError("Un compte existe déjà avec cet email.", "email_taken") from exc
+    return user
+
+
+def _link_google(
+    db: Session, user: User, google_sub: str, password: str | None, ip: str, now: datetime
+) -> User:
+    """Connect Google to an existing account, once its password has been given."""
+    if user.google_sub is not None:
+        raise ConflictError(
+            "Ce compte est déjà relié à un autre compte Google.", "google_account_mismatch"
+        )
+    if password is None:
+        raise ConflictError(
+            "Un compte existe déjà avec cet email : saisissez son mot de passe pour le relier "
+            "à Google.",
+            "google_link_required",
+            {"email": user.email},
+        )
+    user = authenticate(db, user.email, password, ip, now=now)  # same lockout as a login
+    user.google_sub = google_sub
+    audit_service.record(db, user, audit_service.GOOGLE_LINKED, target=user, ip=ip)
+    db.commit()
     return user
 
 
@@ -188,6 +257,10 @@ def change_password(
     """Requires the current password, so a stolen token alone cannot take over the account.
     Wrong guesses count as failed logins (same lockout). On success every other session is
     signed out (token_version) and the caller issues a fresh token for this one."""
+    if user.hashed_password is None:
+        raise BadRequestError(
+            "Ce compte se connecte avec Google, sans mot de passe.", "no_password"
+        )
     now = now or utcnow()
     _check_login_limits(db, user.email, ip, now)
     valid = verify_password(data.current_password, user.hashed_password)

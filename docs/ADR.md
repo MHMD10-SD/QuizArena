@@ -70,6 +70,10 @@ direct depuis le navigateur.
   message à l'autre (cache de prompt activé). Seuls les 20 derniers messages sont renvoyés au modèle.
 - **Anti-triche** : la discussion n'est possible qu'une fois la correction visible (409 sinon) ; elle ne révèle donc rien
   que la page de correction n'affiche pas déjà.
+- **Aide pendant le quiz** (facultative, autorisée par l'enseignant) : explique l'énoncé, jamais la réponse. Le modèle ne
+  reçoit pas les choix, et le serveur bloque tout message qui en cite un, bon ou mauvais (`domain/exam_help.py`). Une
+  aide avec indices a été écartée : la note mesurerait moins ce que sait l'étudiant. Appel limité à 20 s sans réessai, et
+  10 appels simultanés au plus, pour que l'enregistrement des réponses passe toujours en premier.
 - **Coût et pannes** : 30 questions maximum par tentative (`CHAT_MAX_USER_MESSAGES`) ; timeout 60 s,
   2 réessais ; toute erreur Anthropic devient un 503 avec un code traduit, et rien n'est enregistré.
   Sans `ANTHROPIC_API_KEY`, l'application fonctionne et l'interface indique que l'assistant est désactivé.
@@ -87,6 +91,10 @@ direct depuis le navigateur.
 - **Sessions longues** : un quiz peut durer 4 h, plus que le jeton. Celui-ci est renouvelé pendant l'utilisation, et
   toujours pendant une tentative, dans la limite de 12 h après la saisie du mot de passe (`domain/session.py`). Un jeton
   de 4 h aurait été plus simple, mais laisserait ouverte une session oubliée sur un ordinateur partagé.
+- **Connexion avec Google** (facultative) : OpenID Connect par redirection. Le serveur vérifie le jeton signé par Google, puis
+  émet son propre JWT : le reste de l'application ne change pas. Le bouton officiel (script de Google) a été essayé puis
+  écarté, car il obligeait à autoriser les styles en ligne dans la CSP. Un compte existant n'est relié qu'après
+  confirmation de son mot de passe, car l'inscription ne vérifie pas les emails.
 - **Attribution des rôles** : l'inscription crée toujours un **étudiant** (le schéma refuse tout champ `role`).
   Seul un **administrateur** donne ou retire le rôle d'enseignant (`PATCH /api/admin/users/{id}/role`). Un
   administrateur ne peut ni changer son propre rôle (pas de verrouillage accidentel) ni modifier un autre
@@ -107,6 +115,10 @@ direct depuis le navigateur.
   frontend dès qu'une requête dépasse 3 s (timeout client de 70 s). Le système de fichiers de Render étant éphémère,
   **aucun fichier n'est stocké** : les fichiers importés sont lus en mémoire puis jetés. Les migrations Alembic sont
   appliquées au démarrage du service (`alembic upgrade head`). La base est chez Supabase plutôt que chez Render, qui supprime ses bases gratuites après 30 jours.
+
+- **Messagerie étudiant–enseignant** : le navigateur demande les nouveaux messages toutes les 4 s (30 s pour le compteur du
+  menu, rien pendant un quiz ou quand l'onglet est caché). Des WebSockets seraient plus immédiats, mais une connexion
+  permanente par utilisateur supporte mal la mise en veille de Render et complique l'authentification.
 
 **Conséquences.** Le jeton est stocké dans `localStorage` (simple, adapté au MVP) ; une évolution possible est un cookie
 `HttpOnly` avec jeton de rafraîchissement.

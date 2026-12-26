@@ -16,8 +16,12 @@ function toForm(quiz) {
     easy_count: quiz ? String(quiz.easy_count) : '0',
     medium_count: quiz ? String(quiz.medium_count) : '0',
     hard_count: quiz ? String(quiz.hard_count) : '0',
+    help_enabled: quiz?.help_enabled ?? false,
   };
 }
+
+const INFO_FIELDS = ['title', 'description'];
+const inSection = (section, field) => INFO_FIELDS.includes(field) === (section === 'info');
 
 /** Returns {field: translation key}. */
 function validate(form) {
@@ -53,36 +57,44 @@ function toPayload(form) {
     easy_count: Number(form.easy_count),
     medium_count: Number(form.medium_count),
     hard_count: Number(form.hard_count),
+    help_enabled: form.help_enabled,
   };
 }
 
 /**
- * Create / edit the settings of a quiz.
+ * Create / edit a quiz, one section at a time: 'info' (title, description) or 'rules' (timing,
+ * scoring, draw...). Only the fields of the section are checked and sent.
  * `locked` (attempts exist) disables the timing, scoring and draw fields.
  */
-export function QuizSettingsForm({ quiz, locked = false, submitLabel, onSubmit, onCancel }) {
+export function QuizSettingsForm({
+  section,
+  quiz,
+  locked = false,
+  submitLabel,
+  cancelLabel,
+  onSubmit,
+  onCancel,
+}) {
   const { t } = useI18n();
   const [form, setForm] = useState(() => toForm(quiz));
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   function update(field, value) {
     setForm((previous) => ({ ...previous, [field]: value }));
-    setSaved(false);
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
     setSubmitError(null);
-    const found = validate(form);
+    const ours = ([field]) => inSection(section, field);
+    const found = Object.fromEntries(Object.entries(validate(form)).filter(ours));
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     setSaving(true);
     try {
-      await onSubmit(toPayload(form));
-      setSaved(true);
+      await onSubmit(Object.fromEntries(Object.entries(toPayload(form)).filter(ours)));
     } catch (error) {
       setSubmitError(error);
     } finally {
@@ -101,121 +113,154 @@ export function QuizSettingsForm({ quiz, locked = false, submitLabel, onSubmit, 
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate>
       <ErrorAlert error={submitError} title={t('common.saveFailed')} />
-      {locked && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          {t('settings.lockedNotice')}
-        </p>
+      {section === 'info' && (
+        <>
+          <Field label={t('settings.title')} htmlFor="title" error={error('title')}>
+            <input
+              id="title"
+              className={inputClass}
+              value={form.title}
+              onChange={(e) => update('title', e.target.value)}
+            />
+          </Field>
+          <Field
+            label={t('settings.description')}
+            htmlFor="description"
+            error={error('description')}
+          >
+            <textarea
+              id="description"
+              rows={3}
+              className={inputClass}
+              value={form.description}
+              onChange={(e) => update('description', e.target.value)}
+            />
+          </Field>
+        </>
       )}
-
-      <Field label={t('settings.title')} htmlFor="title" error={error('title')}>
-        <input
-          id="title"
-          className={inputClass}
-          value={form.title}
-          onChange={(e) => update('title', e.target.value)}
-        />
-      </Field>
-      <Field label={t('settings.description')} htmlFor="description" error={error('description')}>
-        <textarea
-          id="description"
-          rows={3}
-          className={inputClass}
-          value={form.description}
-          onChange={(e) => update('description', e.target.value)}
-        />
-      </Field>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label={t('settings.duration')} htmlFor="duration" error={error('duration_minutes')}>
-          <input
-            id="duration"
-            type="number"
-            min="0.5"
-            max="240"
-            step="0.5"
-            disabled={locked}
-            className={inputClass}
-            value={form.duration_minutes}
-            onChange={(e) => update('duration_minutes', e.target.value)}
-          />
-        </Field>
-        <Field label={t('settings.points')} htmlFor="points" error={error('points_correct')}>
-          <input
-            id="points"
-            type="number"
-            min="0.01"
-            step="0.25"
-            disabled={locked}
-            className={inputClass}
-            value={form.points_correct}
-            onChange={(e) => update('points_correct', e.target.value)}
-          />
-        </Field>
-        <Field label={t('settings.penalty')} htmlFor="penalty" error={error('penalty_wrong')}>
-          <input
-            id="penalty"
-            type="number"
-            min="0"
-            step="0.25"
-            disabled={locked}
-            className={inputClass}
-            value={form.penalty_wrong}
-            onChange={(e) => update('penalty_wrong', e.target.value)}
-          />
-        </Field>
-        <Field
-          label={t('settings.maxAttempts')}
-          htmlFor="attempts"
-          error={error('max_attempts')}
-          hint={Number(form.max_attempts) > 1 ? t('settings.maxAttemptsHint') : undefined}
-        >
-          <input
-            id="attempts"
-            type="number"
-            min="1"
-            max="10"
-            step="1"
-            className={inputClass}
-            value={form.max_attempts}
-            onChange={(e) => update('max_attempts', e.target.value)}
-          />
-        </Field>
-      </div>
-
-      <fieldset className="rounded-lg border border-ink-200 p-4">
-        <legend className="px-1 text-sm font-semibold text-ink-700">
-          {t('settings.drawTitle')}
-        </legend>
-        <p className="mb-3 text-xs text-ink-500">{t('settings.drawHint')}</p>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {counts.map(([key, label, pool]) => (
+      {section === 'rules' && (
+        <>
+          {locked && (
+            <p className="rounded-lg bg-warn-soft px-4 py-3 text-sm text-warn">
+              {t('settings.lockedNotice')}
+            </p>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Field
-              key={key}
-              label={t(label)}
-              htmlFor={key}
-              error={error(key)}
-              hint={pool !== undefined ? t('settings.available', { count: pool }) : undefined}
+              label={t('settings.duration')}
+              htmlFor="duration"
+              error={error('duration_minutes')}
             >
               <input
-                id={key}
+                id="duration"
                 type="number"
-                min="0"
-                step="1"
+                min="0.5"
+                max="240"
+                step="0.5"
                 disabled={locked}
                 className={inputClass}
-                value={form[key]}
-                onChange={(e) => update(key, e.target.value)}
+                value={form.duration_minutes}
+                onChange={(e) => update('duration_minutes', e.target.value)}
               />
             </Field>
-          ))}
-        </div>
-      </fieldset>
+            <Field label={t('settings.points')} htmlFor="points" error={error('points_correct')}>
+              <input
+                id="points"
+                type="number"
+                min="0.01"
+                step="0.25"
+                disabled={locked}
+                className={inputClass}
+                value={form.points_correct}
+                onChange={(e) => update('points_correct', e.target.value)}
+              />
+            </Field>
+            <Field label={t('settings.penalty')} htmlFor="penalty" error={error('penalty_wrong')}>
+              <input
+                id="penalty"
+                type="number"
+                min="0"
+                step="0.25"
+                disabled={locked}
+                className={inputClass}
+                value={form.penalty_wrong}
+                onChange={(e) => update('penalty_wrong', e.target.value)}
+              />
+            </Field>
+            <Field
+              label={t('settings.maxAttempts')}
+              htmlFor="attempts"
+              error={error('max_attempts')}
+              hint={Number(form.max_attempts) > 1 ? t('settings.maxAttemptsHint') : undefined}
+            >
+              <input
+                id="attempts"
+                type="number"
+                min="1"
+                max="10"
+                step="1"
+                className={inputClass}
+                value={form.max_attempts}
+                onChange={(e) => update('max_attempts', e.target.value)}
+              />
+            </Field>
+          </div>
+
+          <fieldset className="rounded-lg border border-ink-200 p-4">
+            <legend className="px-1 text-sm font-medium text-ink-900">
+              {t('settings.drawTitle')}
+            </legend>
+            <p className="mb-3 text-xs text-ink-500">{t('settings.drawHint')}</p>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {counts.map(([key, label, pool]) => (
+                <Field
+                  key={key}
+                  label={t(label)}
+                  htmlFor={key}
+                  error={error(key)}
+                  hint={pool !== undefined ? t('settings.available', { count: pool }) : undefined}
+                >
+                  <input
+                    id={key}
+                    type="number"
+                    min="0"
+                    step="1"
+                    disabled={locked}
+                    className={inputClass}
+                    value={form[key]}
+                    onChange={(e) => update(key, e.target.value)}
+                  />
+                </Field>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="rounded-lg border border-ink-200 p-4">
+            <label className="flex items-start gap-3">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-5 w-5 shrink-0 accent-brand-600"
+                checked={form.help_enabled}
+                onChange={(e) => update('help_enabled', e.target.checked)}
+              />
+              <span>
+                <span className="block text-sm font-medium text-ink-900">{t('settings.help')}</span>
+                <span className="mt-0.5 block text-xs text-ink-500">{t('settings.helpHint')}</span>
+              </span>
+            </label>
+            {form.help_enabled && quiz && !quiz.ai_available && (
+              <p className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">
+                {t('settings.helpUnavailable')}
+              </p>
+            )}
+          </div>
+        </>
+      )}
 
       <div className="flex flex-wrap items-center justify-end gap-3">
-        {saved && <span className="text-sm text-emerald-600">{t('common.saved')}</span>}
         {onCancel && (
-          <Button variant="secondary" onClick={onCancel}>
-            {t('common.cancel')}
+          <Button variant="secondary" onClick={onCancel} className="mr-auto">
+            {cancelLabel ?? t('common.cancel')}
           </Button>
         )}
         <Button type="submit" loading={saving}>

@@ -92,6 +92,15 @@ def require_admin(user: CurrentUser) -> User:
     return user
 
 
+def require_participant(user: CurrentUser) -> User:
+    if user.role not in (UserRole.STUDENT, UserRole.TEACHER):
+        raise ForbiddenError(
+            "La messagerie est réservée aux étudiants et aux enseignants.", "messages_not_for_admin"
+        )
+    return user
+
+
+Participant = Annotated[User, Depends(require_participant)]
 Teacher = Annotated[User, Depends(require_teacher)]
 Admin = Annotated[User, Depends(require_admin)]
 Student = Annotated[User, Depends(require_student)]

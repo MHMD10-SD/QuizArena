@@ -1,23 +1,17 @@
 from collections.abc import Sequence
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import ChatMessage, ChatRole
+from app.models import ChatKind, ChatMessage
 
 
-def list_for_attempt(db: Session, attempt_id: int) -> Sequence[ChatMessage]:
+def list_for_attempt(db: Session, attempt_id: int, kind: ChatKind) -> Sequence[ChatMessage]:
     return db.scalars(
-        select(ChatMessage).where(ChatMessage.attempt_id == attempt_id).order_by(ChatMessage.id)
+        select(ChatMessage)
+        .where(ChatMessage.attempt_id == attempt_id, ChatMessage.kind == kind)
+        .order_by(ChatMessage.id)
     ).all()
-
-
-def count_user_messages(db: Session, attempt_id: int) -> int:
-    return db.scalar(
-        select(func.count(ChatMessage.id)).where(
-            ChatMessage.attempt_id == attempt_id, ChatMessage.role == ChatRole.USER
-        )
-    )
 
 
 def add(db: Session, message: ChatMessage) -> ChatMessage:

@@ -85,7 +85,9 @@ def test_the_teacher_always_sees_the_full_copy(client, teacher, student, retry_q
 def test_the_ai_tutor_cannot_be_used_to_get_the_answers(client, student, retry_quiz, monkeypatch):
     calls = []
     monkeypatch.setattr(get_settings(), "anthropic_api_key", "test-key")
-    monkeypatch.setattr(llm_client, "generate_reply", lambda *args: calls.append(args) or "ok")
+    monkeypatch.setattr(
+        llm_client, "generate_reply", lambda *args, **_options: calls.append(args) or "ok"
+    )
     session = start(client, student, retry_quiz)
     submit(client, student, session)
     url = f"/api/attempts/{session['attempt_id']}/chat"

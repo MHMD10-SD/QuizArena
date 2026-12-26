@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
 from app.domain.import_parser import dedupe_key
 from app.domain.selection import find_shortages, questions_per_attempt, uses_random_draw
@@ -33,7 +34,7 @@ LOCKED_WHEN_ATTEMPTED = (
 )
 
 # What a duplicate keeps. Its title comes from the teacher, and it always starts as a draft.
-COPIED_SETTINGS = ("description", "max_attempts", *LOCKED_WHEN_ATTEMPTED)
+COPIED_SETTINGS = ("description", "max_attempts", "help_enabled", *LOCKED_WHEN_ATTEMPTED)
 
 _id_rng = random.SystemRandom()
 
@@ -65,6 +66,8 @@ def _to_out(
         medium_count=quiz.medium_count,
         hard_count=quiz.hard_count,
         max_attempts=quiz.max_attempts,
+        help_enabled=quiz.help_enabled,
+        ai_available=get_settings().llm_enabled,
         is_published=quiz.is_published,
         owner_id=quiz.owner_id,
         owner_name=quiz.owner.full_name,

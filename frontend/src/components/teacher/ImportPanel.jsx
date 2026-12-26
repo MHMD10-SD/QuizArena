@@ -5,7 +5,8 @@ import { useI18n } from '../../hooks/useI18n';
 import { describeRejection } from '../../i18n/translate';
 import { formatDate } from '../../utils/format';
 import { inputClass } from '../../utils/styles';
-import { Alert, Badge, Button, Card, ErrorAlert, Field } from '../ui';
+import { Icon } from '../Icon';
+import { Alert, Badge, Button, Card, ErrorAlert, Field, TableHead } from '../ui';
 
 const MAX_FILE_BYTES = 1_000_000;
 const SOURCE_NAMES = { csv: 'CSV', json: 'JSON', opentdb: 'Open Trivia DB' };
@@ -28,20 +29,16 @@ function ImportReport({ report }) {
       </Alert>
       {report.rejected_rows.length > 0 && (
         <div className="overflow-x-auto rounded-lg border border-ink-200">
-          <table className="min-w-full divide-y divide-ink-200 text-sm">
-            <thead className="bg-ink-50 text-left text-xs font-semibold text-ink-500">
-              <tr>
-                <th className="px-3 py-2">{t('import.colLine')}</th>
-                <th className="px-3 py-2">{t('import.colReason')}</th>
-                <th className="px-3 py-2">{t('import.colContent')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-ink-100 bg-white">
+          <table className="w-full text-left text-sm">
+            <TableHead
+              columns={[t('import.colLine'), t('import.colReason'), t('import.colContent')]}
+            />
+            <tbody className="divide-y divide-ink-200 bg-surface">
               {report.rejected_rows.map((row, index) => (
                 <tr key={`${row.line}-${index}`}>
-                  <td className="px-3 py-2 font-mono text-ink-700">{row.line}</td>
-                  <td className="px-3 py-2 text-red-700">{describeRejection(row, t)}</td>
-                  <td className="max-w-xs truncate px-3 py-2 font-mono text-xs text-ink-500">
+                  <td className="px-5 py-2.5 font-mono text-ink-700 sm:px-6">{row.line}</td>
+                  <td className="px-5 py-2.5 text-bad sm:px-6">{describeRejection(row, t)}</td>
+                  <td className="max-w-xs truncate px-5 py-2.5 font-mono sm:px-6 text-xs text-ink-500">
                     {row.content}
                   </td>
                 </tr>
@@ -145,14 +142,17 @@ export function ImportPanel({ quiz, onImported }) {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <h3 className="font-bold text-ink-900">{t('import.fileTitle')}</h3>
+          <h3 className="flex items-center gap-2 leading-6 font-semibold text-ink-900">
+            <Icon name="upload" className="h-5 w-5 text-link" />
+            {t('import.fileTitle')}
+          </h3>
           <p className="mt-1 text-sm text-ink-500">{t('import.fileIntro')}</p>
           <p className="mt-2 text-sm">
             {t('import.templates')}{' '}
             <a
               href="/exemples/modele_questions.csv"
               download
-              className="font-semibold text-brand-600 hover:underline"
+              className="font-medium text-link hover:underline"
             >
               CSV
             </a>{' '}
@@ -160,7 +160,7 @@ export function ImportPanel({ quiz, onImported }) {
             <a
               href="/exemples/modele_questions.json"
               download
-              className="font-semibold text-brand-600 hover:underline"
+              className="font-medium text-link hover:underline"
             >
               JSON
             </a>
@@ -176,9 +176,9 @@ export function ImportPanel({ quiz, onImported }) {
               type="file"
               accept=".csv,.json"
               onChange={chooseFile}
-              className="block w-full text-sm text-ink-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:font-semibold file:text-brand-700 hover:file:bg-brand-100"
+              className="block w-full text-sm text-ink-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-100 file:px-3 file:py-2 file:font-medium file:text-accent hover:file:bg-brand-200"
             />
-            {fileError && <p className="text-xs font-medium text-red-600">{t(fileError)}</p>}
+            {fileError && <p className="text-xs font-medium text-bad">{t(fileError)}</p>}
             <Button type="submit" loading={uploading} disabled={!file}>
               {t('import.uploadButton')}
             </Button>
@@ -186,7 +186,10 @@ export function ImportPanel({ quiz, onImported }) {
         </Card>
 
         <Card>
-          <h3 className="font-bold text-ink-900">{t('import.tdbTitle')}</h3>
+          <h3 className="flex items-center gap-2 leading-6 font-semibold text-ink-900">
+            <Icon name="download" className="h-5 w-5 text-link" />
+            {t('import.tdbTitle')}
+          </h3>
           <p className="mt-1 text-sm text-ink-500">{t('import.tdbIntro')}</p>
           <form onSubmit={importFromTdb} className="mt-4 space-y-3">
             <div className="grid gap-3 sm:grid-cols-3">
@@ -237,7 +240,7 @@ export function ImportPanel({ quiz, onImported }) {
               </Field>
             </div>
             {categories.error && (
-              <p className="text-xs text-amber-700">
+              <p className="text-xs text-warn">
                 {t('import.categoriesError', { message: categories.error.message })}
               </p>
             )}
@@ -249,7 +252,7 @@ export function ImportPanel({ quiz, onImported }) {
       </div>
 
       <div>
-        <h3 className="mb-2 font-bold text-ink-900">{t('import.historyTitle')}</h3>
+        <h3 className="mb-3 leading-6 font-semibold text-ink-900">{t('import.historyTitle')}</h3>
         {history.error && <ErrorAlert error={history.error} onRetry={history.reload} />}
         {history.data && history.data.length === 0 && (
           <p className="text-sm text-ink-500">{t('import.historyEmpty')}</p>
@@ -258,9 +261,9 @@ export function ImportPanel({ quiz, onImported }) {
           <ul className="space-y-2">
             {history.data.map((report) => (
               <li key={report.id}>
-                <details className="rounded-lg border border-ink-200 bg-white px-4 py-3">
+                <details className="rounded-lg border border-ink-200 bg-surface px-4 py-3">
                   <summary className="flex cursor-pointer flex-wrap items-center gap-2 text-sm">
-                    <Badge color="brand">{SOURCE_NAMES[report.source]}</Badge>
+                    <Badge color="blue">{SOURCE_NAMES[report.source]}</Badge>
                     <span className="font-medium text-ink-800">
                       {report.filename ?? 'Open Trivia DB'}
                     </span>

@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.clock import utcnow
@@ -36,6 +36,8 @@ class Quiz(Base):
     hard_count: Mapped[int] = mapped_column(Integer, default=0)
 
     max_attempts: Mapped[int] = mapped_column(Integer, default=1)
+    # May students ask the AI to explain the wording during the quiz? (domain/exam_help.py)
+    help_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     is_published: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
 
     created_at: Mapped[datetime] = created_at_column()

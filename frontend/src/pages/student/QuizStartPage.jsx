@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { attemptApi, quizApi } from '../../api/endpoints';
+import { Icon } from '../../components/Icon';
 import { Button, Card, ErrorAlert, LoadingBlock } from '../../components/ui';
 import { useApiData } from '../../hooks/useApiData';
 import { useI18n } from '../../hooks/useI18n';
 import { formatDuration, formatNumber, formatPoints } from '../../utils/format';
+import { buttonClass, linkClass } from '../../utils/styles';
 
 export function QuizStartPage() {
   const { quizId } = useParams();
@@ -38,37 +40,53 @@ export function QuizStartPage() {
   const canStart = Boolean(running) || remaining > 0;
   const drawn = quiz.easy_count + quiz.medium_count + quiz.hard_count > 0;
 
+  const rules = [
+    ['timer', t('quizStart.ruleDuration', { duration: formatDuration(quiz.duration_seconds) })],
+    [
+      'quiz',
+      t(drawn ? 'quizStart.ruleQuestionsDrawn' : 'quizStart.ruleQuestions', {
+        count: quiz.questions_per_attempt,
+      }),
+    ],
+    [
+      'star',
+      t('quizStart.ruleScoring', {
+        plus: formatPoints(quiz.points_correct),
+        minus: formatPoints(-quiz.penalty_wrong),
+        max: formatNumber(quiz.max_score),
+      }),
+    ],
+    ['checkCircle', t('quizStart.ruleAutosave')],
+    ['history', t('quizStart.ruleAttempts', { left: remaining, max: quiz.max_attempts })],
+    quiz.max_attempts > 1 && ['visibility', t('quizStart.ruleReview')],
+    quiz.help_enabled && quiz.ai_available && ['info', t('quizStart.ruleHelp')],
+  ].filter(Boolean);
+
   return (
     <div className="mx-auto max-w-2xl">
-      <Link to="/student" className="text-sm font-medium text-brand-600 hover:underline">
+      <Link
+        to="/student/quizzes"
+        className={`inline-flex items-center gap-1.5 text-sm ${linkClass}`}
+      >
+        <Icon name="arrowBack" className="h-[18px] w-[18px]" />
         {t('quizStart.back')}
       </Link>
-      <Card className="mt-3 p-6">
-        <h1 className="text-2xl font-bold text-ink-900">{quiz.title}</h1>
-        <p className="text-sm text-ink-500">{t('common.by', { name: quiz.owner_name })}</p>
+      <Card className="mt-4 rounded-2xl p-6 sm:p-8">
+        <h1 className="text-2xl leading-8 font-semibold break-words text-ink-900">{quiz.title}</h1>
+        <p className="mt-1 text-sm text-ink-500">{t('common.by', { name: quiz.owner_name })}</p>
         {quiz.description && (
-          <p className="mt-4 whitespace-pre-line text-ink-700">{quiz.description}</p>
+          <p className="mt-4 text-sm leading-relaxed whitespace-pre-line text-ink-700">
+            {quiz.description}
+          </p>
         )}
 
-        <ul className="mt-6 space-y-2 rounded-lg bg-ink-50 p-4 text-sm text-ink-700">
-          <li>
-            {t('quizStart.ruleDuration', { duration: formatDuration(quiz.duration_seconds) })}
-          </li>
-          <li>
-            {t(drawn ? 'quizStart.ruleQuestionsDrawn' : 'quizStart.ruleQuestions', {
-              count: quiz.questions_per_attempt,
-            })}
-          </li>
-          <li>
-            {t('quizStart.ruleScoring', {
-              plus: formatPoints(quiz.points_correct),
-              minus: formatPoints(-quiz.penalty_wrong),
-              max: formatNumber(quiz.max_score),
-            })}
-          </li>
-          <li>{t('quizStart.ruleAutosave')}</li>
-          <li>{t('quizStart.ruleAttempts', { left: remaining, max: quiz.max_attempts })}</li>
-          {quiz.max_attempts > 1 && <li>{t('quizStart.ruleReview')}</li>}
+        <ul className="mt-6 space-y-3 rounded-xl bg-ink-100 p-5 text-sm text-ink-700">
+          {rules.map(([icon, text]) => (
+            <li key={icon} className="flex gap-3">
+              <Icon name={icon} className="h-5 w-5 text-link" />
+              <span>{text}</span>
+            </li>
+          ))}
         </ul>
 
         {startError && (
@@ -76,8 +94,22 @@ export function QuizStartPage() {
             <ErrorAlert error={startError} title={t('quizStart.startFailed')} />
           </div>
         )}
-        <div className="mt-6 flex justify-end">
-          <Button size="lg" onClick={handleStart} loading={starting} disabled={!canStart}>
+        <div className="mt-6 flex flex-wrap justify-between gap-3">
+          <Link
+            to={`/messages/${quiz.owner_id}`}
+            state={{ quiz: { id: quiz.id, title: quiz.title } }}
+            className={buttonClass('secondary', 'lg')}
+          >
+            <Icon name="chat" />
+            {t('messages.writeTeacher')}
+          </Link>
+          <Button
+            size="lg"
+            onClick={handleStart}
+            loading={starting}
+            disabled={!canStart}
+            className="max-sm:w-full"
+          >
             {running
               ? t('quizStart.resumeButton')
               : canStart

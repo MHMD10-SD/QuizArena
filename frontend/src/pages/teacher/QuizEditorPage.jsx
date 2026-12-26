@@ -1,7 +1,11 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { quizApi } from '../../api/endpoints';
+import { Icon } from '../../components/Icon';
+import { BuilderSteps, StepHeader } from '../../components/teacher/BuilderSteps';
 import { ImportPanel } from '../../components/teacher/ImportPanel';
+import { PreviewStep } from '../../components/teacher/PreviewStep';
+import { PublishStep } from '../../components/teacher/PublishStep';
 import { QuestionsPanel } from '../../components/teacher/QuestionsPanel';
 import { QuizSettingsForm } from '../../components/teacher/QuizSettingsForm';
 import {
@@ -11,20 +15,15 @@ import {
   Card,
   ErrorAlert,
   LoadingBlock,
-  StatCard,
+  PageHeader,
+  Segmented,
 } from '../../components/ui';
 import { useApiData } from '../../hooks/useApiData';
 import { useDuplicateQuiz } from '../../hooks/useDuplicateQuiz';
 import { useI18n } from '../../hooks/useI18n';
-import { plainText } from '../../utils/richText';
+import { STEPS } from '../../utils/builder';
+import { formatNumber } from '../../utils/format';
 import { buttonClass } from '../../utils/styles';
-import { formatNumber, formatPercent } from '../../utils/format';
-
-const TABS = [
-  { id: 'questions', label: 'editor.tabQuestions' },
-  { id: 'settings', label: 'editor.tabSettings' },
-  { id: 'import', label: 'editor.tabImport' },
-];
 
 /** Fresh page state for each quiz: duplicating goes straight from one editor to another. */
 export function QuizEditorPage() {
@@ -36,6 +35,8 @@ function QuizEditor({ quizId }) {
   const copiedFrom = useLocation().state?.copiedFrom;
   const { t } = useI18n();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const step = STEPS.includes(params.get('step')) ? params.get('step') : 'questions';
   const {
     data: quiz,
     error,
@@ -47,10 +48,24 @@ function QuizEditor({ quizId }) {
     () => quizApi.stats(quizId).catch(() => null),
     [quizId, quiz?.updated_at],
   );
-  const [tab, setTab] = useState('questions');
+  const [source, setSource] = useState('write'); // how questions are added: write | import
   const [actionError, setActionError] = useState(null);
   const [busy, setBusy] = useState(false);
   const { duplicate, copyingId, error: copyError } = useDuplicateQuiz();
+
+  function goTo(next) {
+    setActionError(null);
+    setParams({ step: next });
+    window.scrollTo(0, 0);
+  }
+  const position = STEPS.indexOf(step);
+  const previous = () => goTo(STEPS[position - 1]);
+  const next = () => goTo(STEPS[position + 1]);
+
+  async function saveAndContinue(payload) {
+    setData(await quizApi.update(quiz.id, payload));
+    next();
+  }
 
   async function togglePublish() {
     setBusy(true);
@@ -73,71 +88,63 @@ function QuizEditor({ quizId }) {
     setActionError(null);
     try {
       await quizApi.remove(quiz.id);
-      navigate('/teacher', { replace: true });
+      navigate('/teacher/quizzes', { replace: true });
     } catch (err) {
       setActionError(err);
       setBusy(false);
     }
   }
 
-  async function saveSettings(payload) {
-    setData(await quizApi.update(quiz.id, payload));
-  }
-
   if (loading && !quiz) return <LoadingBlock />;
   if (error) return <ErrorAlert error={error} onRetry={reload} />;
 
+  const steps = (
+    <div className="mt-8 flex justify-between gap-3">
+      <Button variant="secondary" onClick={previous}>
+        {t('builder.previous')}
+      </Button>
+      {position < STEPS.length - 1 && <Button onClick={next}>{t('builder.next')}</Button>}
+    </div>
+  );
+
   return (
     <>
-      <Link to="/teacher" className="text-sm font-semibold text-brand-700 hover:underline">
-        {t('editor.back')}
-      </Link>
-
-      <div className="mt-3.5 mb-6 flex flex-wrap items-end justify-between gap-5">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-bold text-ink-900 sm:text-[38px]">{quiz.title}</h1>
-            {quiz.is_published ? (
-              <Badge color="green">{t('teacherDashboard.published')}</Badge>
-            ) : (
-              <Badge color="amber">{t('teacherDashboard.draft')}</Badge>
-            )}
-          </div>
-          <p className="mt-2 text-[15px] text-ink-600">
-            {t('editor.summary', {
-              count: quiz.question_count,
-              perAttempt: quiz.questions_per_attempt,
-              max: formatNumber(quiz.max_score),
-            })}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant={quiz.is_published ? 'secondary' : 'success'}
-            onClick={togglePublish}
-            loading={busy}
-          >
-            {quiz.is_published ? t('editor.unpublish') : t('editor.publish')}
-          </Button>
-          <Link to={`/teacher/quizzes/${quiz.id}/stats`} className={buttonClass('secondary')}>
-            {t('common.statistics')}
-          </Link>
-          <Link to={`/quizzes/${quiz.id}/leaderboard`} className={buttonClass('secondary')}>
-            {t('common.leaderboard')}
-          </Link>
-          <Button
-            variant="secondary"
-            onClick={() => duplicate(quiz)}
-            loading={copyingId !== null}
-            disabled={busy}
-          >
-            {t('editor.duplicate')}
-          </Button>
-          <Button variant="danger" onClick={handleDelete} disabled={busy}>
-            {t('common.delete')}
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            {quiz.title}
+            <Badge color={quiz.is_published ? 'green' : 'blue'}>
+              {t(quiz.is_published ? 'teacherDashboard.published' : 'teacherDashboard.draft')}
+            </Badge>
+          </span>
+        }
+        subtitle={t('editor.summary', {
+          count: quiz.question_count,
+          perAttempt: quiz.questions_per_attempt,
+          max: formatNumber(quiz.max_score),
+        })}
+        actions={
+          <>
+            <Link to={`/teacher/quizzes/${quiz.id}/stats`} className={buttonClass('secondary')}>
+              <Icon name="analytics" />
+              {t('common.statistics')}
+            </Link>
+            <Link to={`/quizzes/${quiz.id}/leaderboard`} className={buttonClass('secondary')}>
+              <Icon name="leaderboard" />
+              {t('common.leaderboard')}
+            </Link>
+            <Button
+              variant="secondary"
+              onClick={() => duplicate(quiz)}
+              loading={copyingId !== null}
+              disabled={busy}
+            >
+              {copyingId === null && <Icon name="copy" />}
+              {t('editor.duplicate')}
+            </Button>
+          </>
+        }
+      />
 
       {copiedFrom && !quiz.is_published && (
         <div className="mb-4">
@@ -146,77 +153,73 @@ function QuizEditor({ quizId }) {
           </Alert>
         </div>
       )}
-
       {(actionError ?? copyError) && (
         <div className="mb-4">
           <ErrorAlert error={actionError ?? copyError} title={t('common.actionFailed')} />
         </div>
       )}
 
-      {stats && stats.total_attempts > 0 && (
-        <div className="mb-7 grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4">
-          <StatCard label={t('editor.statAttempts')} value={stats.total_attempts} />
-          <StatCard
-            label={t('editor.statAverage')}
-            value={
-              stats.scores.mean === null
-                ? '—'
-                : `${formatNumber(stats.scores.mean)}${stats.max_score !== null ? ` / ${formatNumber(stats.max_score)}` : ''}`
-            }
-          />
-          <StatCard label={t('stats.passRate')} value={formatPercent(stats.scores.pass_rate)} />
-          {stats.questions[0]?.success_rate !== null && stats.questions[0] && (
-            <div className="rounded-2xl border border-gold-200 bg-gold-50 p-4">
-              <p className="text-xs font-bold text-gold-900">{t('editor.statHardest')}</p>
-              <p className="mt-1.5 line-clamp-2 text-sm font-semibold text-[#4A2A00]">
-                {plainText(stats.questions[0].text)}
-              </p>
-              <p className="mt-1 text-xs font-semibold text-gold-900">
-                {t('editor.successRate', { rate: formatPercent(stats.questions[0].success_rate) })}
-              </p>
-            </div>
-          )}
-        </div>
-      )}
+      <BuilderSteps current={step} onSelect={goTo} />
+      <StepHeader
+        step={step}
+        action={
+          step === 'questions' && (
+            <Segmented
+              role="group"
+              label={t('builder.sourceLabel')}
+              value={source}
+              onChange={setSource}
+              items={[
+                { id: 'write', label: t('builder.write') },
+                { id: 'import', label: t('editor.tabImport') },
+              ]}
+            />
+          )
+        }
+      />
 
-      <div
-        className="mb-5 flex w-fit max-w-full flex-wrap gap-1.5 rounded-[14px] bg-ink-200/70 p-[5px]"
-        role="tablist"
-        aria-label={t('editor.tabsLabel')}
-      >
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            onClick={() => setTab(item.id)}
-            className={`min-h-10 rounded-[10px] px-4.5 text-sm transition ${
-              tab === item.id
-                ? 'bg-white font-bold text-ink-900 shadow-sm'
-                : 'font-semibold text-ink-600 hover:text-ink-900'
-            }`}
-          >
-            {t(item.label)}
-            {item.id === 'questions' && ` (${quiz.question_count})`}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'questions' && (
-        <QuestionsPanel quiz={quiz} onChanged={reload} questionStats={stats?.questions} />
-      )}
-      {tab === 'settings' && (
+      {(step === 'info' || step === 'settings') && (
         <Card>
           <QuizSettingsForm
+            key={step}
+            section={step === 'info' ? 'info' : 'rules'}
             quiz={quiz}
             locked={quiz.has_attempts}
-            submitLabel={t('common.save')}
-            onSubmit={saveSettings}
+            submitLabel={t('builder.saveNext')}
+            onSubmit={saveAndContinue}
+            onCancel={step === 'settings' ? previous : undefined}
+            cancelLabel={t('builder.previous')}
           />
         </Card>
       )}
-      {tab === 'import' && <ImportPanel quiz={quiz} onImported={reload} />}
+      {step === 'questions' && (
+        <>
+          {source === 'write' ? (
+            <QuestionsPanel quiz={quiz} onChanged={reload} questionStats={stats?.questions} />
+          ) : (
+            <ImportPanel quiz={quiz} onImported={reload} />
+          )}
+          {steps}
+        </>
+      )}
+      {step === 'preview' && (
+        <>
+          <PreviewStep quiz={quiz} />
+          {steps}
+        </>
+      )}
+      {step === 'publish' && (
+        <>
+          <PublishStep
+            quiz={quiz}
+            busy={busy}
+            onToggle={togglePublish}
+            onDelete={handleDelete}
+            onGoTo={goTo}
+          />
+          {steps}
+        </>
+      )}
     </>
   );
 }

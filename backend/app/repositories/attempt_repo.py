@@ -1,13 +1,13 @@
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import Row, case, func, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.models import Attempt, AttemptQuestion, AttemptStatus, Question
+from app.models import Attempt, AttemptQuestion, AttemptStatus, Question, Quiz
 
 _FULL_LOAD = (
-    joinedload(Attempt.quiz),
+    joinedload(Attempt.quiz).joinedload(Quiz.owner),
     joinedload(Attempt.student),
     selectinload(Attempt.items)
     .selectinload(AttemptQuestion.question)
@@ -96,6 +96,7 @@ def list_overdue_ids(
     *,
     quiz_id: int | None = None,
     student_id: int | None = None,
+    owner_id: int | None = None,
 ) -> Sequence[int]:
     """In-progress attempts whose deadline is before `cutoff` (= now - network margin)."""
     statement = select(Attempt.id).where(
@@ -105,4 +106,48 @@ def list_overdue_ids(
         statement = statement.where(Attempt.quiz_id == quiz_id)
     if student_id is not None:
         statement = statement.where(Attempt.student_id == student_id)
+    if owner_id is not None:
+        statement = statement.join(Quiz).where(Quiz.owner_id == owner_id)
     return db.scalars(statement).all()
+
+
+# ------------------------------------------------------------------ teacher's dashboard
+
+# A negative score (penalties) counts as 0 %, as on the result page.
+_RATIO = case((Attempt.score > 0, Attempt.score / Attempt.max_score), else_=0)
+_FINISHED_AT = func.coalesce(Attempt.submitted_at, Attempt.deadline_at)
+
+
+def _of_teacher(statement, owner_id: int):
+    return statement.join(Quiz, Attempt.quiz_id == Quiz.id).where(Quiz.owner_id == owner_id)
+
+
+def overview_totals(db: Session, owner_id: int) -> Row:
+    """(students, finished attempts, average ratio) over all the quizzes of a teacher."""
+    statement = select(
+        func.count(func.distinct(Attempt.student_id)),
+        func.count(Attempt.score),
+        func.avg(case((Attempt.score.is_not(None), _RATIO))),
+    )
+    return db.execute(_of_teacher(statement, owner_id)).one()
+
+
+def overview_by_quiz(db: Session, owner_id: int) -> Sequence[Row]:
+    """(quiz id, students, average ratio) for each quiz with attempts, in one query."""
+    statement = select(
+        Attempt.quiz_id,
+        func.count(func.distinct(Attempt.student_id)),
+        func.avg(case((Attempt.score.is_not(None), _RATIO))),
+    ).group_by(Attempt.quiz_id)
+    return db.execute(_of_teacher(statement, owner_id)).all()
+
+
+def recent_finished(db: Session, owner_id: int, limit: int) -> Sequence[Attempt]:
+    statement = (
+        select(Attempt)
+        .options(joinedload(Attempt.quiz), joinedload(Attempt.student))
+        .where(Attempt.score.is_not(None))
+        .order_by(_FINISHED_AT.desc(), Attempt.id.desc())
+        .limit(limit)
+    )
+    return db.scalars(_of_teacher(statement, owner_id)).all()

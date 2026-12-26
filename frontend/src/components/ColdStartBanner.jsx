@@ -37,7 +37,7 @@ export function ColdStartBanner() {
 
   if (slowCount > 0) {
     return (
-      <div className="bg-amber-100 text-amber-900" role="status" aria-live="polite">
+      <div className="bg-warn-soft text-warn" role="status" aria-live="polite">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2 text-sm">
           <Spinner className="h-4 w-4 shrink-0" />
           <span>
@@ -49,7 +49,7 @@ export function ColdStartBanner() {
   }
   if (unreachable) {
     return (
-      <div className="bg-red-100 text-red-800" role="alert">
+      <div className="bg-bad-soft text-bad" role="alert">
         <div className="mx-auto max-w-6xl px-4 py-2 text-sm">{t('banner.unreachable')}</div>
       </div>
     );

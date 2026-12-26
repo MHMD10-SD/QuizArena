@@ -97,11 +97,18 @@ def expire_if_overdue(attempt: Attempt, now: datetime) -> bool:
 
 
 def sweep_overdue(
-    db: Session, now: datetime, *, quiz_id: int | None = None, student_id: int | None = None
+    db: Session,
+    now: datetime,
+    *,
+    quiz_id: int | None = None,
+    student_id: int | None = None,
+    owner_id: int | None = None,
 ) -> None:
     """Lazily close attempts whose time is over (no cron job needed)."""
     cutoff = now - timedelta(seconds=_margin())
-    ids = attempt_repo.list_overdue_ids(db, cutoff, quiz_id=quiz_id, student_id=student_id)
+    ids = attempt_repo.list_overdue_ids(
+        db, cutoff, quiz_id=quiz_id, student_id=student_id, owner_id=owner_id
+    )
     if not ids:
         return
     for attempt_id in ids:
@@ -145,6 +152,7 @@ def build_session(attempt: Attempt, now: datetime) -> AttemptSession:
         duration_seconds=attempt.quiz.duration_seconds,
         points_correct=float(attempt.quiz.points_correct),
         penalty_wrong=float(attempt.quiz.penalty_wrong),
+        help_enabled=attempt.quiz.help_enabled,
         questions=questions,
     )
 
@@ -210,7 +218,10 @@ def build_result(attempt: Attempt, *, with_correction: bool = True) -> AttemptRe
         attempt_id=attempt.id,
         quiz_id=attempt.quiz_id,
         quiz_title=attempt.quiz.title,
+        student_id=attempt.student_id,
         student_name=attempt.student.full_name,
+        teacher_id=attempt.quiz.owner_id,
+        teacher_name=attempt.quiz.owner.full_name,
         status=attempt.status,
         started_at=started,
         deadline_at=ensure_utc(attempt.deadline_at),

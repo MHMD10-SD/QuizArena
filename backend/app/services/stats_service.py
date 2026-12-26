@@ -22,8 +22,11 @@ from app.schemas.attempt import (
     LeaderboardRow,
     QuestionStat,
     QuizAttemptRow,
+    QuizOverview,
     QuizStatsOut,
+    RecentResult,
     ScoreStatsOut,
+    TeacherOverview,
 )
 from app.services import quiz_service
 from app.services.attempt_service import build_summary, finished_at, sweep_overdue
@@ -68,6 +71,37 @@ def leaderboard(db: Session, user: User, quiz_id: int, *, now: datetime | None =
         for entry in _rank(attempt_repo.list_for_quiz(db, quiz.id))
     ]
     return LeaderboardOut(quiz_id=quiz.id, quiz_title=quiz.title, entries=entries)
+
+
+RECENT_RESULTS = 5
+
+
+def teacher_overview(db: Session, teacher: User, *, now: datetime | None = None):
+    sweep_overdue(db, now or utcnow(), owner_id=teacher.id)
+
+    def ratio(value) -> float | None:
+        return None if value is None else round(float(value), 4)
+
+    students, finished, average = attempt_repo.overview_totals(db, teacher.id)
+    return TeacherOverview(
+        student_count=students,
+        finished_count=finished,
+        average=ratio(average),
+        quizzes=[
+            QuizOverview(quiz_id=quiz_id, participants=participants, average=ratio(mean))
+            for quiz_id, participants, mean in attempt_repo.overview_by_quiz(db, teacher.id)
+        ],
+        recent=[
+            RecentResult(
+                attempt_id=attempt.id,
+                student_name=attempt.student.full_name,
+                quiz_title=attempt.quiz.title,
+                ratio=max(0.0, float(attempt.score) / float(attempt.max_score)),
+                finished_at=finished_at(attempt),
+            )
+            for attempt in attempt_repo.recent_finished(db, teacher.id, RECENT_RESULTS)
+        ],
+    )
 
 
 def quiz_stats(db: Session, teacher: User, quiz_id: int, *, now: datetime | None = None):

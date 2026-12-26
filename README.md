@@ -46,7 +46,8 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 ## ✨ Fonctionnalités
 
 ### 👩‍🏫 Enseignant
-- 📝 Création, modification, suppression et publication de quiz QCM (la publication vérifie qu'il y a assez de questions)
+- 📊 **Tableau de bord** : nombre d'étudiants, copies corrigées, moyenne de chaque quiz et derniers résultats
+- 📝 **Création en 5 étapes** (informations, questions, paramètres, aperçu, publication), avec les vérifications avant de publier ; modification et suppression
 - 💻 **Code dans les questions et les réponses** : bouton « Code » avec aperçu ; les retours à la ligne et l'indentation sont conservés, y compris à l'import CSV/JSON
 - ⚖️ Barème configurable (ex. +2 bonne réponse, −0,5 mauvaise réponse), calculé en `Decimal`
 - 🎲 Tirage aléatoire d'un sous-ensemble de questions par niveau de difficulté
@@ -55,6 +56,8 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 - 📈 Statistiques : moyenne, médiane, écart-type, taux de réussite, réussite par question, copie de chaque étudiant
 - 📄 **Export CSV des résultats** (rang, score, durée de chaque tentative), qui s'ouvre directement dans Excel ou LibreOffice
 - 📑 **Duplication d'un quiz** : la copie est un brouillon entièrement modifiable, même si l'original a déjà été passé
+- 💬 **Messagerie** : discussion privée avec chaque étudiant qui a passé un de ses quiz
+- 🆘 Peut autoriser, quiz par quiz, une **aide IA pendant l'épreuve**, et lire ce que chaque étudiant lui a demandé
 - 🏆 Consultation du classement
 
 ### 🎓 Étudiant
@@ -62,19 +65,23 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 - 🚪 Pendant un quiz, le menu disparaît et l'application demande confirmation avant de quitter
 - 📊 Score et rang dès la soumission ; correction détaillée **une fois les tentatives épuisées** (ou le quiz fermé)
 - 🤖 **Assistant IA (Claude Haiku 5.5)** : discussion des résultats avec un tuteur qui connaît les réponses et la correction (30 questions max par tentative, clé API côté serveur uniquement). Facultatif : sans `ANTHROPIC_API_KEY`, l'assistant s'affiche comme désactivé, **ce qui est le cas sur l'application en ligne**
+- 🆘 **Aide IA pendant le quiz**, si l'enseignant l'autorise : elle reformule l'énoncé, explique un mot ou rappelle les règles, **jamais la réponse** (10 questions max par tentative). Comme l'assistant ci-dessus, elle demande une clé `ANTHROPIC_API_KEY`
+- 💬 **Messagerie** : poser une question à l'enseignant d'un quiz, depuis la page du quiz ou de son résultat
 - 🏆 Classement (meilleure tentative par étudiant, départage au temps)
 
 ### 🛡️ Administrateur
 - 👤 Toute inscription crée un compte **étudiant** ; l'administrateur donne ou retire le rôle d'**enseignant** (page « Utilisateurs »)
-- 📜 Journal d'audit : changements de rôle, suppressions de quiz, changements et réinitialisations de mot de passe
+- 📜 Journal d'audit : changements de rôle, suppressions de quiz, changements et réinitialisations de mot de passe, comptes reliés à Google
 - 🔑 Mot de passe oublié : l'administrateur génère un **mot de passe temporaire**, affiché une seule fois, que la personne doit remplacer à sa connexion
 - 🔧 Le premier administrateur se crée en ligne de commande : `python -m scripts.create_admin <email> "<nom>"` (nouveau compte dédié) ou `python -m scripts.make_admin <email>` (compte existant)
 
 ### 🌐 Pour tous
 - 🏠 **Page d'accueil publique** : présentation de l'application et mini-quiz chronométré jouable sans compte
 - 🔐 Authentification JWT, mots de passe hachés avec bcrypt ; la session se prolonge tant que l'application est utilisée, **et toujours pendant un quiz**, même de plus d'une heure ; après une session expirée, on revient directement à son quiz
+- 🟦 **Connexion avec Google** (facultative, active si `GOOGLE_CLIENT_ID` est défini) : un nouveau compte est étudiant ; un compte existant se relie à Google après confirmation de son mot de passe
 - 👤 **Page « Mon profil »** : modifier son nom d'affichage et son mot de passe (mot de passe actuel exigé ; le changement déconnecte les autres appareils). L'email et le rôle ne sont pas modifiables par l'utilisateur.
 - 🇫🇷 / 🇬🇧 Interface bilingue français / anglais (choix mémorisé) : l'API renvoie pour chaque erreur un `code` stable et des `params`, traduits par le frontend
+- 🎨 Interface refaite d'après notre maquette Figma : menu latéral, recherche de quiz, **thèmes clair et sombre** (choix mémorisé), contrastes vérifiés
 - 📱 Interface responsive avec menu mobile, indicateurs de chargement, gestion du **cold start** de Render (route `/health`, bannière, démarrage de l'API allégé)
 
 ---
@@ -101,7 +108,7 @@ Le principe central : **on ne fait jamais confiance au navigateur**.
 | ⚙️ **Backend** | Python · FastAPI · SQLAlchemy 2 · Pydantic v2 · Alembic · PyJWT |
 | 🗄️ **Base de données** | PostgreSQL (Supabase en production, WSL en local) · SQLite possible pour le développement |
 | 🤖 **IA** | Claude Haiku 5.5 (SDK `anthropic`) |
-| 🔐 **Sécurité** | JWT révocable · bcrypt · RBAC · anti force brute · CSP stricte · CORS strict |
+| 🔐 **Sécurité** | JWT révocable · bcrypt · OpenID Connect (Google) · RBAC · anti force brute · CSP stricte · CORS strict |
 | 🧪 **Tests** | pytest (unitaires + intégration, SQLite et PostgreSQL) · `node --test` (logique du frontend) |
 | 🧰 **Qualité** | black · ruff · ESLint · Prettier · vérification des traductions |
 | 🚀 **CI/CD** | GitHub Actions · Docker / Docker Compose · Vercel (frontend) · Render (backend) |
@@ -247,10 +254,12 @@ npm run dev
 | `JWT_SECRET_KEY` | Secret de signature des jetons (32 caractères minimum) |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Durée de validité d'un jeton, renouvelé pendant l'utilisation |
 | `SESSION_MAX_HOURS` | Durée maximale d'une session avant de redemander le mot de passe |
+| `GOOGLE_CLIENT_ID` | Identifiant client Google, public (facultatif : sans lui, pas de connexion avec Google) |
 | `CORS_ORIGINS` | URLs du frontend autorisées |
 | `ENVIRONMENT` | `production` active les garde-fous (refus de SQLite, CORS en `https`) |
 | `ANTHROPIC_API_KEY` | Clé de l'API Claude pour l'assistant IA (facultative) |
 | `VITE_API_URL` | URL de l'API (frontend) |
+| `VITE_GOOGLE_CLIENT_ID` | Même valeur que `GOOGLE_CLIENT_ID` (frontend) : affiche le bouton Google |
 
 Liste complète : [`backend/.env.example`](backend/.env.example) et [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
@@ -276,8 +285,8 @@ npm test
 npm run build
 ```
 
-- ✅ **208 tests pytest** : 102 tests unitaires sur la logique métier pure (chrono, états, score, tirage, statistiques, import, sécurité…) et 106 tests d'intégration de bout en bout (HTTP → API → base de test). Définir `TEST_DATABASE_URL` pour les lancer sur PostgreSQL.
-- 🧩 **18 tests frontend** (`npm test`) : renouvellement de session, retour au quiz après reconnexion, affichage du code, export CSV.
+- ✅ **312 tests pytest** : 126 tests unitaires sur la logique métier pure (chrono, états, score, tirage, statistiques, import, sécurité…) et 186 tests d'intégration de bout en bout (HTTP → API → base de test). Définir `TEST_DATABASE_URL` pour les lancer sur PostgreSQL.
+- 🧩 **33 tests frontend** (`npm test`) : renouvellement de session, connexion avec Google, messagerie, retour au quiz après reconnexion, affichage du code, recherche, traductions, export CSV.
 - 🌍 `npm run i18n:check` vérifie que le français et l'anglais ont les mêmes clés et paramètres et que chaque code d'erreur du backend est traduit.
 - 🤖 La CI GitHub Actions (`.github/workflows/ci.yml`) exécute à chaque push / PR : black, ruff, pytest (SQLite **et** PostgreSQL), migrations + seed sur PostgreSQL, Prettier, ESLint, vérification i18n, tests et build du frontend, puis construction et démarrage de la pile Docker complète.
 
@@ -289,7 +298,10 @@ Détails, tests et limites connues : [`docs/SECURITY.md`](docs/SECURITY.md).
 
 - 🚫 Blocage après 5 mots de passe erronés (HTTP 429), limites par adresse IP et sur les inscriptions
 - 🔑 Déconnexion qui révoque le jeton côté serveur ; une session inactive se ferme seule, 12 h maximum sinon (sauf quiz en cours)
+- 🟦 Connexion avec Google vérifiée côté serveur (signature, destinataire, expiration, nonce, email vérifié), sans script Google dans nos pages
 - 🙈 Corrigé refusé par l'API tant qu'une nouvelle tentative est possible
+- 🆘 Aide IA pendant le quiz : l'IA ne reçoit jamais les choix proposés, et le serveur bloque toute réponse qui en cite un
+- 💬 Messages lisibles par leurs deux auteurs seulement ; un étudiant ne peut écrire qu'aux enseignants dont il passe les quiz
 - 🧾 Export CSV protégé contre l'injection de formules (nom d'étudiant commençant par `=`)
 - 🔒 Refus des mots de passe courants ou contenant le nom / l'email
 - 📜 Journal d'audit des actions sensibles
@@ -384,6 +396,10 @@ QuizArena/
 - [x] 💻 Code dans les questions
 - [x] ⏳ Sessions prolongées pendant les quiz longs
 - [x] 📑 Duplication de quiz et export CSV
+- [x] 🟦 Connexion avec Google
+- [x] 💬 Messagerie entre étudiants et enseignants
+- [x] 🆘 Aide IA pendant le quiz, sans donner les réponses
+- [x] 🎨 Nouvelle interface d'après la maquette Figma, avec thème sombre
 - [ ] 📝 Rapports de sprint
 - [ ] 🎤 Support de présentation
 

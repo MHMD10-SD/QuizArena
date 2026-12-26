@@ -1,7 +1,6 @@
-/* Reusable UI building blocks — "Arena scoreboard" theme (see the Claude Design canvas). */
-
 import { useI18n } from '../hooks/useI18n';
 import { buttonClass } from '../utils/styles';
+import { Icon } from './Icon';
 
 export function Button({
   variant = 'primary',
@@ -39,7 +38,7 @@ export function LoadingBlock({ label }) {
   const { t } = useI18n();
   return (
     <div className="flex items-center justify-center gap-3 py-16 text-ink-500" role="status">
-      <Spinner className="h-6 w-6 text-brand-600" />
+      <Spinner className="h-6 w-6 text-link" />
       <span>{label ?? t('common.loading')}</span>
     </div>
   );
@@ -47,24 +46,25 @@ export function LoadingBlock({ label }) {
 
 export function SkeletonCards({ count = 2 }) {
   return (
-    <div className="grid gap-5 md:grid-cols-2" aria-hidden="true">
+    <div className="grid gap-4 md:grid-cols-2" aria-hidden="true">
       {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="h-72 animate-pulse rounded-[20px] bg-ink-200/70" />
+        <div key={index} className="h-52 animate-pulse rounded-xl bg-ink-200/70" />
       ))}
     </div>
   );
 }
 
+const ALERT_STYLES = {
+  error: 'bg-bad-soft text-bad',
+  warning: 'bg-warn-soft text-warn',
+  success: 'bg-good-soft text-good',
+  info: 'bg-brand-100 text-accent',
+};
+
 export function Alert({ variant = 'error', title, children, onRetry }) {
   const { t } = useI18n();
-  const styles = {
-    error: 'border-red-200 bg-red-50 text-red-800',
-    warning: 'border-gold-200 bg-gold-50 text-gold-900',
-    success: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-    info: 'border-brand-200 bg-brand-50 text-brand-900',
-  };
   return (
-    <div className={`rounded-2xl border px-4 py-3 text-sm ${styles[variant]}`} role="alert">
+    <div className={`rounded-lg px-4 py-3 text-sm ${ALERT_STYLES[variant]}`} role="alert">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           {title && <p className="font-semibold">{title}</p>}
@@ -90,32 +90,50 @@ export function ErrorAlert({ error, onRetry, title }) {
   );
 }
 
-export function Card({ className = '', children }) {
+export function Card({ as: Tag = 'div', className = 'p-5 sm:p-6', children, ...props }) {
   return (
-    <div className={`rounded-[20px] border border-ink-200 bg-white p-6 ${className}`}>
+    <Tag
+      className={`rounded-xl border border-ink-200 bg-surface shadow-xs ${className}`}
+      {...props}
+    >
       {children}
+    </Tag>
+  );
+}
+
+export function PageHeader({ title, subtitle, actions }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="min-w-0">
+        <h1 className="text-[28px] leading-9 font-bold break-words text-ink-900 sm:text-4xl sm:leading-11">
+          {title}
+        </h1>
+        {subtitle && <p className="mt-1 max-w-3xl text-sm text-ink-500">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
     </div>
   );
 }
 
-export function PageHeader({ eyebrow, title, subtitle, actions }) {
+export function SectionTitle({ id, title, subtitle, children }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <div className="min-w-0">
-        {eyebrow && <p className="text-sm font-semibold text-brand-600">{eyebrow}</p>}
-        <h1 className="mt-1 text-3xl font-bold text-ink-900 sm:text-4xl">{title}</h1>
-        {subtitle && <p className="mt-2 max-w-2xl text-ink-600">{subtitle}</p>}
+        <h2 id={id} className="text-xl leading-7 font-semibold text-ink-900">
+          {title}
+        </h2>
+        {subtitle && <p className="text-sm text-ink-500">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {children}
     </div>
   );
 }
 
 export function EmptyState({ title, children, action }) {
   return (
-    <div className="rounded-[20px] border-2 border-dashed border-ink-200 bg-white/60 px-6 py-12 text-center">
-      <p className="font-display text-lg font-semibold text-ink-800">{title}</p>
-      {children && <p className="mt-1 text-sm text-ink-500">{children}</p>}
+    <div className="rounded-xl border border-dashed border-ink-300 bg-surface px-6 py-12 text-center">
+      <p className="text-lg font-semibold text-ink-900">{title}</p>
+      {children && <p className="mx-auto mt-1 max-w-lg text-sm text-ink-500">{children}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -123,18 +141,18 @@ export function EmptyState({ title, children, action }) {
 
 const BADGE_COLORS = {
   slate: 'bg-ink-100 text-ink-700',
-  green: 'bg-[#DDF5EB] text-[#0B6B49]',
-  amber: 'bg-gold-100 text-gold-800',
-  red: 'bg-[#FDE7EA] text-[#A01B2C]',
-  blue: 'bg-brand-50 text-brand-700',
-  brand: 'bg-brand-50 text-brand-700',
+  green: 'bg-good-soft text-good',
+  amber: 'bg-warn-soft text-warn',
+  red: 'bg-bad-soft text-bad',
+  blue: 'bg-brand-100 text-accent',
 };
 
-export function Badge({ color = 'slate', children }) {
+export function Badge({ color = 'slate', icon, children }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold ${BADGE_COLORS[color]}`}
+      className={`inline-flex w-fit items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${BADGE_COLORS[color]}`}
     >
+      {icon && <Icon name={icon} className="h-4 w-4" />}
       {children}
     </span>
   );
@@ -143,58 +161,150 @@ export function Badge({ color = 'slate', children }) {
 export function Field({ label, hint, error, htmlFor, children }) {
   return (
     <div>
-      <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-semibold text-ink-700">
+      <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-ink-900">
         {label}
       </label>
       {children}
-      {hint && !error && <p className="mt-1 text-xs text-ink-500">{hint}</p>}
-      {error && <p className="mt-1 text-xs font-medium text-red-600">{error}</p>}
+      {hint && !error && <p className="mt-1.5 text-xs text-ink-500">{hint}</p>}
+      {error && <p className="mt-1.5 text-xs font-medium text-bad">{error}</p>}
     </div>
   );
 }
 
-const STAT_TONES = {
-  light: 'border border-ink-200 bg-white text-ink-900',
-  dark: 'bg-ink-900 text-white',
-  gold: 'bg-gold-400 text-ink-900',
-  glass: 'bg-white/10 text-white',
-};
+const HINT_TONES = { muted: 'text-ink-500', good: 'text-good', warn: 'text-warn', bad: 'text-bad' };
 
-/** Scoreboard tile: small label, big Space Grotesk number. */
-export function StatCard({ label, value, hint, tone = 'light', valueClassName = '' }) {
-  const muted =
-    tone === 'light' ? 'text-ink-500' : tone === 'gold' ? 'text-ink-900' : 'text-ink-300';
+/** Key figure: small label and icon, big number, one line of context. */
+export function StatCard({ label, value, hint, hintTone = 'muted', icon, valueClassName = '' }) {
   return (
-    <div className={`rounded-2xl p-4 ${STAT_TONES[tone]}`}>
-      <p className={`text-xs font-semibold ${muted}`}>{label}</p>
+    <Card className="flex min-w-0 flex-col p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-xs leading-4 font-medium text-ink-500">{label}</p>
+        {icon && <Icon name={icon} className="h-5 w-5 text-link" />}
+      </div>
       <p
-        className={`mt-1 font-display text-2xl font-bold tabular-nums sm:text-[28px] ${valueClassName}`}
+        className={`mt-2.5 text-xl leading-8 font-semibold tabular-nums sm:text-2xl ${valueClassName || 'text-ink-900'}`}
       >
         {value}
       </p>
-      {hint && <p className={`mt-0.5 text-xs ${muted}`}>{hint}</p>}
+      {hint && <p className={`mt-auto pt-2 text-xs font-medium ${HINT_TONES[hintTone]}`}>{hint}</p>}
+    </Card>
+  );
+}
+
+/** Segmented control. `items`: [{ id, label }]. As tabs, or as a filter with `role="group"`. */
+export function Segmented({ items, value, onChange, label, role = 'tablist', className = '' }) {
+  const tabs = role === 'tablist';
+  return (
+    <div
+      role={role}
+      aria-label={label}
+      className={`flex w-fit max-w-full flex-wrap gap-1 rounded-xl border border-ink-200 bg-ink-100 p-1 ${className}`}
+    >
+      {items.map((item) => {
+        const selected = item.id === value;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            role={tabs ? 'tab' : undefined}
+            aria-selected={tabs ? selected : undefined}
+            aria-pressed={tabs ? undefined : selected}
+            onClick={() => onChange(item.id)}
+            className={`min-h-8 rounded-lg px-4 text-sm font-medium transition-colors pointer-coarse:min-h-10 ${
+              selected ? 'bg-surface text-ink-900 shadow-xs' : 'text-ink-600 hover:text-ink-900'
+            }`}
+          >
+            {item.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-/** Thin bar showing how many easy / medium / hard questions a quiz draws. */
-export function DifficultyMix({ easy, medium, hard, label }) {
-  const total = easy + medium + hard;
+/** Card around a table. The table scrolls sideways inside it on narrow screens. */
+export function TableCard({ title, subtitle, action, children }) {
   return (
-    <div>
-      <div
-        className="flex h-2 gap-[3px] overflow-hidden rounded-full bg-ink-100"
-        aria-hidden="true"
-      >
-        {total > 0 && (
-          <>
-            <span className="bg-[#12A06E]" style={{ flex: easy }} />
-            <span className="bg-gold-400" style={{ flex: medium }} />
-            <span className="bg-[#E0384B]" style={{ flex: hard }} />
-          </>
-        )}
+    <Card className="overflow-hidden">
+      {title && (
+        <div className="px-5 py-5 sm:px-6">
+          <SectionTitle title={title} subtitle={subtitle}>
+            {action}
+          </SectionTitle>
+        </div>
+      )}
+      <div className={`overflow-x-auto ${title ? 'border-t border-ink-200' : ''}`}>
+        <table className="w-full text-left text-sm">{children}</table>
       </div>
-      <p className="mt-2 text-xs text-ink-500">{label}</p>
+    </Card>
+  );
+}
+
+/** Header row. `columns`: strings, or { label, className, hidden } (hidden: for screen readers). */
+export function TableHead({ columns }) {
+  return (
+    <thead className="border-b border-ink-200 bg-ink-100 text-xs tracking-wider text-ink-900 uppercase">
+      <tr>
+        {columns.map((column, index) => {
+          const {
+            label,
+            className = '',
+            hidden,
+          } = typeof column === 'string' ? { label: column } : column;
+          return (
+            <th
+              key={index}
+              scope="col"
+              className={`px-5 py-3 font-medium whitespace-nowrap sm:px-6 ${className}`}
+            >
+              {hidden ? <span className="sr-only">{label}</span> : label}
+            </th>
+          );
+        })}
+      </tr>
+    </thead>
+  );
+}
+
+export const cellClass = 'px-5 py-4 sm:px-6';
+
+const BAR_COLORS = {
+  blue: 'bg-brand-600',
+  green: 'bg-good-strong',
+  amber: 'bg-warn-strong',
+  red: 'bg-bad-strong',
+  slate: 'bg-ink-300',
+};
+
+/** Horizontal bar, `share` from 0 to 1. The figure is always written next to it. */
+export function ProgressBar({ share, color = 'blue', className = 'h-2' }) {
+  return (
+    <div className={`overflow-hidden rounded-full bg-ink-100 ${className}`} aria-hidden="true">
+      <div
+        className={`h-full rounded-full transition-[width] ${BAR_COLORS[color]}`}
+        style={{ width: `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%` }}
+      />
     </div>
+  );
+}
+
+function initials(name) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('');
+}
+
+/** We store no photos: the initials stand for the person. */
+export function Avatar({ name, className = 'h-9 w-9 text-xs' }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex shrink-0 items-center justify-center rounded-full bg-brand-100 font-semibold text-accent ${className}`}
+    >
+      {initials(name)}
+    </span>
   );
 }
