@@ -399,8 +399,8 @@ QuizArena/
 - [x] 💬 Messagerie entre étudiants et enseignants
 - [x] 🆘 Aide IA pendant le quiz, sans donner les réponses
 - [x] 🎨 Nouvelle interface d'après la maquette Figma, avec thème sombre
-- [ ] 📝 Rapports de sprint
-- [ ] 🎤 Support de présentation
+- [x] 📝 Rapports de sprint
+- [x] 🎤 Support de présentation
 
 ---
 
